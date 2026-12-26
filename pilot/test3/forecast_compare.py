@@ -81,7 +81,17 @@ def main():
     parser.add_argument("path", metavar="INPUT.csv")
     parser.add_argument("--multiplier", metavar="M", action="append",
                         help="nonnegative underforecast weight (default 2)")
-    args = parser.parse_args()
+    # argparse treats some signed decimals (e.g. -0e0) as options.
+    argv = sys.argv[1:]
+    for i, token in enumerate(argv[:-1]):
+        if token == "--":
+            break
+        if token == "--multiplier" and argv[i + 1].startswith("-"):
+            value = argv[i + 1]
+            if len(value) <= 100 and NUMBER.fullmatch(value):
+                argv[i:i + 2] = ["--multiplier=" + value]
+                break
+    args = parser.parse_args(argv)
     if args.multiplier and len(args.multiplier) > 1:
         parser.error("provide --multiplier only once")
     try:

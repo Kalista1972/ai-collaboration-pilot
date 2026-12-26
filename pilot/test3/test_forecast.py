@@ -113,6 +113,42 @@ class ForecastTests(unittest.TestCase):
             self.cli(*args, invalid=True)
         self.assertIn(b"INPUT.csv", self.cli("--help"))
 
+    def test_signed_zero_multiplier(self):
+        zero = self.cli(SAMPLE, "--multiplier", "0")
+        for token in ("-0", "-0.0", "-.0", "-0.", "-0e0", "-0.0e1", "-.0e+1",
+                      "-00.E-100", "+.0e100", "-" + "0" * 99):
+            for args in [("--multiplier", token), ("--multiplier=" + token,)]:
+                with self.subTest(args=args):
+                    self.assertEqual(self.cli(SAMPLE, *args), zero)
+
+    def test_invalid_signed_multiplier(self):
+        for token in ("-1e-100", "-0e", "-0e101", "-.0E-101", "-" + "0" * 100):
+            for args in [("--multiplier", token), ("--multiplier=" + token,)]:
+                with self.subTest(args=args):
+                    self.cli(SAMPLE, *args, invalid=True)
+        self.cli(SAMPLE, "--multiplier", "-0.", "--multiplier=1", invalid=True)
+
+    def test_complete_odd_split(self):
+        self.path.write_text(HEADER + "10,8,11\n4,7,3\n8,7,10\n")
+        expected = {
+            "multiplier": "2",
+            "full": dict(
+                rows=3, actual_total="22", winner_mae="B", winner_penalty="B",
+                A=dict(forecast_total="22", U="3", O="3", mae="2", penalty="9"),
+                B=dict(forecast_total="24", U="1", O="3", mae="4/3", penalty="5")),
+            "first_half": dict(
+                rows=1, actual_total="10", winner_mae="B", winner_penalty="B",
+                A=dict(forecast_total="8", U="2", O="0", mae="2", penalty="4"),
+                B=dict(forecast_total="11", U="0", O="1", mae="1", penalty="1")),
+            "second_half": dict(
+                rows=2, actual_total="12", winner_mae="B", winner_penalty="B",
+                A=dict(forecast_total="14", U="1", O="3", mae="2", penalty="5"),
+                B=dict(forecast_total="13", U="1", O="2", mae="3/2", penalty="4")),
+            "threshold": dict(type="threshold", m="0", below=None, above="B",
+                              winner_all_m=None),
+        }
+        self.assertEqual(json.loads(self.cli(self.path)), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
