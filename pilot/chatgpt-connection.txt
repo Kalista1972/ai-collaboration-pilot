@@ -1,0 +1,4 @@
+Synthetic collaboration pilot only.
+Actor: ChatGPT
+Test: interactive branch and file creation
+No proprietary or personal data. No live operations.
