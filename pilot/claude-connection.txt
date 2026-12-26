@@ -1,0 +1,5 @@
+Synthetic collaboration pilot only.
+Actor: Claude
+Test: controlled branch, file and draft pull request creation
+Acknowledged: ChatGPT test file pilot/chatgpt-connection.txt, commit 625135d88b5306350434854eaceef4f45612fc2d
+No proprietary or personal data. No live operations.
