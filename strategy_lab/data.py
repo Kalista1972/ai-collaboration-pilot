@@ -6,8 +6,9 @@ to consume.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import datetime
+import math
 from typing import Any
 
 
@@ -15,7 +16,7 @@ REQUIRED_CANDLE_FIELDS = ("timestamp", "open", "high", "low", "close", "volume")
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return type(value) is int or (type(value) is float and math.isfinite(value))
 
 
 def validate_candle(candle: Mapping[str, Any]) -> None:
@@ -57,7 +58,7 @@ def validate_data_manifest(manifest: Mapping[str, Any]) -> None:
             datetime.fromisoformat(value[:-1] + "+00:00")
         except ValueError as exc:
             raise ValueError(f"{field} is not valid ISO-8601") from exc
-    if manifest["start"] >= manifest["end"]:
+    if datetime.fromisoformat(manifest["start"][:-1] + "+00:00") >= datetime.fromisoformat(manifest["end"][:-1] + "+00:00"):
         raise ValueError("manifest start must precede end")
     if not isinstance(manifest["sources"], list) or not manifest["sources"]:
         raise ValueError("manifest sources must be a non-empty list")
