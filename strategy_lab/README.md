@@ -38,3 +38,14 @@ From repository root, run `python3 -m strategy_lab.collect_daily strategy_lab/ma
 - `evidence/crypto_daily_2026-12-27_coverage.json`: first observed retrieval and its coverage audit (no market price series).
 
 The first retrieval found complete BTC-USDC and ETH-USDC coverage but 167 missing leading SOL-USDC days. The original frozen manifest is unchanged and **blocked**. A candidate common window starts 2021-06-17, subject to a separate manifest and review; no missing data is fabricated. A public product feed is not proof of account entitlement or distinct USDC liquidity. Trading costs remain unverified. No strategy has yet been evaluated.
+
+## Portfolio simulation v1
+
+- `backtest.py`: offline next-open spot simulator, post-cost target weights, daily NAV and metrics.
+- `benchmarks.py`: cash, buy-and-hold, equal-weight buy-and-hold, periodic rebalance, trend sleeves.
+- `tests/test_backtest.py`: 13 synthetic cases, including no-look-ahead, cash and round-trip costs.
+- `manifests/crypto_daily_common_window_candidate_v1.json`: separate coverage-based common-window candidate.
+- `evidence/common_window_candidate_coverage.json`: verified parent snapshot and filtered data hashes.
+- `BACKTEST_PROTOCOL.md`: proposed baselines, date splits, hypothetical costs, limitations and review gates.
+
+All 35 offline tests pass on Python 3.12.16. No market strategy run yet; the original blocked manifest is unchanged. The new candidate is not backtest-approved. Independent review, verified eligibility/costs, experiment freeze and a gated runner remain outstanding.
