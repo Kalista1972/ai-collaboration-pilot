@@ -1,0 +1,21 @@
+{
+  "candidate_manifest_sha256": "65ad931269d437ff7665ae13e0894ac437016c3d6b6f7584800e8c5387d65786",
+  "source_manifest_sha256": "aefc41a6dff23c65d3a77fe5630f11f2e3c70bf77b7b9cd3302a1bcc6431be37",
+  "source_snapshot_sha256": "62b6026966cc31a2a9416d85ea2033f15e932770513001e2ae5da97ed75988b0",
+  "candidate_data_status": "complete_grid_only",
+  "backtest_approved": false,
+  "start_inclusive": "2021-06-17T00:00:00Z",
+  "end_exclusive": "2026-12-27T00:00:00Z",
+  "days_per_instrument": 2019,
+  "series_sha256": {
+    "coinbase:btc-usdc:spot:usdc": "381d627338beab2cd0bb6883b2a8d7ec6cb7bde75815eaf0a685ed03404cad8f",
+    "coinbase:eth-usdc:spot:usdc": "adf9019c7e555605a80de8bf4c52a092add93435675804fcca214072117bc913",
+    "coinbase:sol-usdc:spot:usdc": "8d64a48d48bbdc66c5ad41b9afbf1d4f0cc6f6dd0c283d5ffb6dbc2a49fa7618"
+  },
+  "source_series_sha256": {
+    "coinbase:btc-usdc:spot:usdc": "08bb267c786cc0feb2ea999b16e8c424a54e1e2896aeb5d94a31e8edbaa28511",
+    "coinbase:eth-usdc:spot:usdc": "76e67d138e97e445cd43d9b6a68aa7da4db273085f8fe601420ae062df8dfcb1",
+    "coinbase:sol-usdc:spot:usdc": "8d64a48d48bbdc66c5ad41b9afbf1d4f0cc6f6dd0c283d5ffb6dbc2a49fa7618"
+  },
+  "note": "Derived by exact timestamp filtering; no strategy, price performance or parameter evaluation performed."
+}
