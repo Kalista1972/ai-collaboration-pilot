@@ -17,7 +17,13 @@ def _text(value: Any, default: str = "") -> str:
 
 def _active(value: Any) -> str:
     status = _text(value).lower()
-    return "active" if status in {"online", "active", "tradable", "trading", "enabled"} else status or "unknown"
+    if status in {"online", "active", "tradable", "trading", "enabled", "asset_status_active", "trading_status_tradable"}:
+        return "active"
+    if status in {"disabled", "offline", "inactive", "asset_status_inactive"}:
+        return "inactive"
+    if status in {"closing_only", "cancel_only"}:
+        return "closing_only"
+    return status or "unknown"
 
 
 def _record(
@@ -128,12 +134,13 @@ def adapt_robinhood_assets(payload: Mapping[str, Any], *, as_of: str) -> list[di
     """Normalise Robinhood EU asset records, keeping stock tokens distinct."""
     output = []
     for item in _items(payload):
-        symbol = _text(item.get("symbol") or item.get("ticker") or item.get("id"))
-        underlying = _text(item.get("underlying_symbol") or item.get("underlying") or symbol)
+        symbol = _text(item.get("symbol") or item.get("ticker") or item.get("tokenSymbol") or item.get("id"))
+        underlying = _text(item.get("underlying_symbol") or item.get("underlying") or item.get("tokenSymbol") or symbol)
         kind = _text(item.get("asset_type") or item.get("type") or item.get("instrument_type")).lower()
+        is_chain_stock_token = bool(item.get("tokenSymbol")) and "token" in _text(item.get("tokenName")).lower()
         if not symbol:
             continue
-        if "stock" in kind or "etf" in kind or item.get("stock_token") is True:
+        if "stock" in kind or "etf" in kind or item.get("stock_token") is True or is_chain_stock_token:
             asset_class = "etf_token" if "etf" in kind else "equity_token"
             instrument_type = "classic_stock_token"
             quote = _text(item.get("currency") or item.get("quote_currency"), "USD")
@@ -173,3 +180,4 @@ def build_snapshot(
         "source_completeness": dict(sorted(source_completeness.items())),
         "instruments": instruments,
     }
+
