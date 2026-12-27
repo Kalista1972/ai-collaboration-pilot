@@ -16,7 +16,7 @@ REQUIRED_CANDLE_FIELDS = ("timestamp", "open", "high", "low", "close", "volume")
 
 
 def _is_number(value: Any) -> bool:
-    return type(value) is int or (type(value) is float and math.isfinite(value))
+    return type(value) in (int, float) and abs(value) <= 1e100 and math.isfinite(value)
 
 
 def validate_candle(candle: Mapping[str, Any]) -> None:
@@ -33,7 +33,7 @@ def validate_candle(candle: Mapping[str, Any]) -> None:
         raise ValueError("candle timestamp is not valid ISO-8601") from exc
     values = [candle[field] for field in ("open", "high", "low", "close", "volume")]
     if not all(_is_number(value) and value >= 0 for value in values):
-        raise ValueError("OHLCV values must be finite non-negative numbers")
+        raise ValueError("OHLCV values must be finite non-negative numbers up to 1e100")
     if candle["high"] < max(candle["open"], candle["close"]) or candle["low"] > min(candle["open"], candle["close"]):
         raise ValueError("candle high/low do not contain open and close")
 
@@ -41,6 +41,10 @@ def validate_candle(candle: Mapping[str, Any]) -> None:
 def validate_data_manifest(manifest: Mapping[str, Any]) -> None:
     """Validate the immutable inputs and policies for a historical-data run."""
     required = ("manifest_id", "created_at", "universe_snapshot_id", "instruments", "bar_interval", "start", "end", "sources", "required_fields", "missing_data_policy", "fee_model")
+    if set(manifest) - set(required) - {"timezone", "notes", "adjustments"}:
+        raise ValueError("unknown manifest fields")
+    if manifest.get("timezone", "UTC") != "UTC":
+        raise ValueError("UTC required")
     missing = [field for field in required if field not in manifest]
     if missing:
         raise ValueError(f"manifest missing fields: {','.join(missing)}")
@@ -55,7 +59,10 @@ def validate_data_manifest(manifest: Mapping[str, Any]) -> None:
         if not isinstance(value, str) or not value.endswith("Z"):
             raise ValueError(f"{field} must be an ISO-8601 UTC string ending in Z")
         try:
-            datetime.fromisoformat(value[:-1] + "+00:00")
+            parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+            if field != "created_at" and manifest["bar_interval"] == "1d":
+                if value != parsed.date().isoformat() + "T00:00:00Z":
+                    raise ValueError("UTC midnight required")
         except ValueError as exc:
             raise ValueError(f"{field} is not valid ISO-8601") from exc
     if datetime.fromisoformat(manifest["start"][:-1] + "+00:00") >= datetime.fromisoformat(manifest["end"][:-1] + "+00:00"):

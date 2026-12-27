@@ -23,7 +23,18 @@ def _active(value: Any) -> str:
         return "inactive"
     if status in {"closing_only", "cancel_only"}:
         return "closing_only"
-    return status or "unknown"
+    return "unknown"
+
+
+def _status(item):
+    flags = ("is_disabled", "trading_disabled", "disabled", "cancel_only",
+             "limit_only", "post_only", "view_only", "auction_mode")
+    if any(item.get(k, False) is not False for k in flags):
+        return "inactive"
+    states = {_active(item[k]) for k in ("status", "trading_status", "tradability") if k in item}
+    if "inactive" in states:
+        return "inactive"
+    return states.pop() if len(states) == 1 else "unknown"
 
 
 def _record(
@@ -94,10 +105,10 @@ def adapt_coinbase_products(payload: Mapping[str, Any], *, as_of: str) -> list[d
             asset_class="crypto",
             instrument_type="spot",
             quote_currency=quote,
-            status=_active(item.get("status") or item.get("trading_status") or item.get("is_disabled") and "disabled" or "active"),
+            status=_status(item),
             available_from=_text(item.get("list_time") or item.get("created_at"), as_of),
             source_ref=product_id,
-            liquidity_24h_quote=item.get("volume_24h"),
+            liquidity_24h_quote=None,  # unverified units
         ))
     return output
 
@@ -122,10 +133,10 @@ def adapt_revolut_x_markets(payload: Mapping[str, Any], *, as_of: str) -> list[d
             asset_class="crypto",
             instrument_type="spot",
             quote_currency=quote,
-            status=_active(item.get("status") or item.get("trading_status")),
+            status=_status(item),
             available_from=_text(item.get("created_at") or item.get("list_time"), as_of),
             source_ref=symbol,
-            liquidity_24h_quote=item.get("volume_24h") or item.get("quote_volume"),
+            liquidity_24h_quote=item.get("quote_volume"),
         ))
     return output
 
@@ -155,7 +166,7 @@ def adapt_robinhood_assets(payload: Mapping[str, Any], *, as_of: str) -> list[di
             asset_class=asset_class,
             instrument_type=instrument_type,
             quote_currency=quote,
-            status=_active(item.get("status") or item.get("tradability") or "active"),
+            status=_status(item),
             available_from=_text(item.get("created_at") or item.get("list_time"), as_of),
             source_ref=_text(item.get("id") or symbol),
             trading_hours=_text(item.get("trading_hours")) or None,

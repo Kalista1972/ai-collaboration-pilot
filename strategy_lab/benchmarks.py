@@ -10,6 +10,7 @@ def buy_and_hold(instrument):
         if instrument not in history:
             raise ValueError("unknown instrument")
         return {instrument: 1.0} if len(history[instrument]) == 1 else None
+    signal.evaluation_clock = True
     return signal
 
 
@@ -22,6 +23,7 @@ def equal_weight(rebalance_days=None):
         if n == 1 or (rebalance_days is not None and (n-1) % rebalance_days == 0):
             return dict.fromkeys(history, 1/len(history))
         return None
+    signal.evaluation_clock = True
     return signal
 
 
@@ -34,4 +36,5 @@ def simple_trend(lookback):
         return {s: 1/len(history) for s, closes in history.items()
                 if len(closes) >= lookback
                 and closes[-1] > sum(closes[-lookback:])/lookback}
+    signal.lookback = lookback
     return signal

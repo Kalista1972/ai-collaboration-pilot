@@ -7,6 +7,7 @@ unapproved for execution; this module establishes coverage only.
 from __future__ import annotations
 
 import hashlib
+from http.client import HTTPException
 import json
 import math
 import re
@@ -125,7 +126,7 @@ def collect(manifest, fetched_at, fetch=fetch_public):
                             raise ValueError("conflicting duplicate candle")
                     else:
                         rows[timestamp] = candle
-            except (OSError, ValueError, OverflowError, TypeError) as exc:
+            except (HTTPException, OSError, ValueError, OverflowError, TypeError) as exc:
                 errors.append({"start": utc(left), "end_exclusive": utc(right), "error": str(exc)})
                 # Do not keep requesting a denied or failing endpoint.
                 break

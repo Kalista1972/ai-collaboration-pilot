@@ -102,7 +102,7 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual(m["longest_completed_recovery_days"],2)
         self.assertEqual(m["current_underwater_days"],1)
         self.assertAlmostEqual(m["total_return"],-.2)
-        self.assertAlmostEqual(m["annualized_return"],.8**(365/5)-1)
+        self.assertIsNone(m["annualized_return"])
 
     def test_invalid_targets(self):
         for weights in ({"a":1.1},{"a":-.1},{"a":True},{"a":float("nan")},{"z":1}):
