@@ -43,6 +43,18 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(records[0]["asset_class"], "equity_token")
         self.assertEqual(records[1]["instrument_type"], "spot")
 
+    def test_robinhood_chain_assets_use_token_symbol_and_active_mapping(self):
+        payload = {"assets": [{
+            "id": "0xabc", "tokenSymbol": "CRM",
+            "tokenName": "Salesforce • Robinhood Token",
+            "status": "ASSET_STATUS_ACTIVE",
+        }]}
+        records = adapt_robinhood_assets(payload, as_of="2026-12-27T00:00:00Z")
+        self.assertEqual(records[0]["symbol"], "CRM")
+        self.assertEqual(records[0]["underlying"], "CRM")
+        self.assertEqual(records[0]["asset_class"], "equity_token")
+        self.assertEqual(records[0]["status"], "active")
+
     def test_snapshot_preserves_source_completeness(self):
         records = adapt_revolut_x_markets(
             {"markets": [{"symbol": "BTC/USDC", "status": "active"}]},
@@ -64,3 +76,4 @@ class AdapterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
