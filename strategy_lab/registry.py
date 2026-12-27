@@ -34,10 +34,14 @@ def validate_instrument(record: Mapping[str, Any]) -> None:
     missing = [key for key in required if key not in record]
     if missing:
         raise ValueError(f"missing required fields: {', '.join(missing)}")
-    if record["instrument_type"] == "spot" and record["asset_class"] not in {"crypto", "equity_token", "etf_token"}:
-        raise ValueError("unsupported spot asset class")
-    if record["instrument_type"] == "classic_stock_token" and record["venue"] != "robinhood_eu":
-        raise ValueError("classic stock tokens are currently restricted to robinhood_eu")
+    if record["instrument_type"] not in {"spot", "classic_stock_token"}:
+        raise ValueError("unsupported instrument type")
+    if record["asset_class"] not in {"crypto", "equity_token", "etf_token"}:
+        raise ValueError("unsupported asset class")
+    if record["instrument_type"] == "spot" and record["asset_class"] == "crypto" and record["venue"] not in {"revolut_x", "coinbase", "robinhood_eu"}:
+        raise ValueError("unsupported crypto venue")
+    if record["instrument_type"] == "classic_stock_token" and (record["venue"] != "robinhood_eu" or record["asset_class"] not in {"equity_token", "etf_token"}):
+        raise ValueError("classic stock tokens are restricted to robinhood_eu equity or ETF tokens")
     for key in ("instrument_id", "venue", "symbol", "asset_class",
                 "instrument_type", "quote_currency", "status", "available_from"):
         if not isinstance(record[key], str) or not record[key].strip():
@@ -55,7 +59,9 @@ def choose_crypto_pair(records: Iterable[Mapping[str, Any]], underlying: str) ->
     for record in records:
         validate_instrument(record)
         if (
-            record.get("underlying", "").upper() == underlying.upper()
+            isinstance(record.get("underlying"), str)
+            and isinstance(underlying, str)
+            and record.get("underlying", "").upper() == underlying.upper()
             and record.get("asset_class") == "crypto"
             and record.get("instrument_type") == "spot"
             and record.get("status") == "active"
