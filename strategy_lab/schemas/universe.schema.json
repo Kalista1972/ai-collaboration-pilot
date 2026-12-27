@@ -24,7 +24,7 @@
         "quote_currency", "status", "available_from"
       ],
       "properties": {
-        "instrument_id": {"type": "string", "pattern": "^[a-z0-9._-]+$"},
+        "instrument_id": {"type": "string", "pattern": "^[a-z0-9._:-]+$"},
         "venue": {"type": "string", "enum": ["revolut_x", "coinbase", "robinhood_eu"]},
         "symbol": {"type": "string", "minLength": 1},
         "underlying": {"type": "string", "minLength": 1},
