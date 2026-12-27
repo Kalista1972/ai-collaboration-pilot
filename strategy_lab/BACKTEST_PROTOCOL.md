@@ -109,3 +109,58 @@ data-quality stop and retain aborted attempts in any future access log.
 French account entitlement, distinct USDC book, fee tiers, spread and depth
 remain unresolved. The original gate stays blocked and the candidate stays
 unapproved. Technical completion grants no market-data access or research.
+
+## MSL-HIST-01 engineering boundary
+
+Historical launch is disabled unconditionally. Only generated unit fixtures
+exercise the internal computation primitive. Anyone with arbitrary Python
+execution could invoke internals or replace code. Neither module privacy,
+a caller's record, an environment variable nor same-user directories
+establish independent authority. Never deliver private inputs to this build.
+
+The input contract uses canonical bytes (compact sorted-key JSON as in
+runner.canonical, no trailing newline). A package has exactly scope, source
+(coinbase_advanced_historical_candles), origin (private frozen source
+identifier) and series (three exact Coinbase USDC spot IDs, ordered daily
+OHLCV lists). The separate freeze record binds these identifiers, SHA-256
+of the package and each canonical list, window, warm-up, runtime and full
+ordered 48-cell plan. The kernel recomputes these fields for equality.
+This detects inconsistencies only. Disk hashes cannot attest loaded code
+or establish provenance. Keep the entire envelope, results, ledger, fills,
+digests and logs private. Replays require identical code, runtime and inputs.
+
+DEV includes 928 days from 2021-06-17 with evaluation from 2021-09-24.
+VAL includes 465 days from 2023-09-24 with evaluation from 2024-01-01.
+Both exclude the following January boundary (2024 and 2025 respectively).
+The first 99 closes feed only B05. Its fixed 100-close mean includes the
+signal close. Strictly higher closes activate one third each. B00 cash,
+B01 BTC hold, B02 equal initial hold, B03 equal every 30 days from first
+evaluation close and B04 daily equal all use evaluation history. The kernel
+accepts no callback or lookback overrides. Generic simulate remains a
+lower-level API whose callback metadata cannot validate wrapped strategies.
+Each cell starts with 10,000 hypothetical USDC. D0 diagnostic next open
+and D1 second open each cross K0 diagnostic 0/0 and hypothetical K1 10/5,
+K2 25/10 and K3 50/25 per-side fee/slippage bps. Report every cell without
+selection. NAV uses closing marks without liquidation.
+
+### Required independent host before any future release
+
+* After separate approvals and review, independently verify private source,
+  candidate and segment lineage. Authenticate a sponsor-controlled immutable
+  grant against an external trust anchor. Bind exact reviewed commit,
+  measured read-only worker image, interpreter and dependencies, freeze
+  record, scope, complete plan, attempt IDs, validity and revocation state.
+  Refuse any uncertainty, stale or mismatched state before releasing data.
+  VAL requires a separate grant after verified DEV freeze.
+* Enforce a fresh isolated worker with no network, credentials, writable
+  repository, full source dataset, other segment or shared caches. Deliver
+  only the authorised package via read-only input and collect output via
+  a private host-controlled channel. Verify isolation before each release.
+* In an external append-only ledger reserve each full campaign cell ID
+  atomically once before dispatch, including all cash cells. Journal access,
+  refusals, starts, successes and failures. Reconcile crashes as aborted and
+  unstarted IDs as missing against the frozen plan. Stop on failure or audit
+  loss, never retry or silently omit cells. A zero-volume fill aborts for
+  data quality after the fact. Never use same-day volume to select trades.
+  The unit-test host models events in memory only. It cannot provide durable
+  uniqueness, authentication, process isolation or independent approval.
