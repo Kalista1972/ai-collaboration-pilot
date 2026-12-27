@@ -18,6 +18,8 @@ This foundation does not place orders, use credentials, modify repository settin
 - `schemas/experiment.schema.json`: frozen research experiment manifest.
 - `schemas/report.schema.json`: standard experiment result report.
 - `registry.py`: deterministic validation and quote-selection helpers.
+- `adapters.py`: pure Coinbase, Revolut X and Robinhood inventory adapters.
+- `snapshots/`: dated inventories or explicitly incomplete source manifests.
 - `tests/test_registry.py`: foundation tests.
 
 ## Research stages
