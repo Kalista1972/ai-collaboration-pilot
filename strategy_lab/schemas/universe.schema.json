@@ -10,6 +10,8 @@
     "as_of": {"type": "string", "format": "date-time"},
     "jurisdiction": {"type": "string", "const": "EU"},
     "sources": {"type": "array", "items": {"type": "string"}},
+    "snapshot_status": {"type": "string", "enum": ["inventory_pending", "complete", "partial"]},
+    "source_completeness": {"type": "object", "additionalProperties": {"type": "string"}},
     "instruments": {
       "type": "array",
       "items": {"$ref": "#/$defs/instrument"}
