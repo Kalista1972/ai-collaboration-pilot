@@ -21,7 +21,7 @@ def fixture(scope):
             rows.append(dict(timestamp=stamp+"T00:00:00Z", open=price, high=price,
                              low=price, close=price, volume=10))
         series[symbol] = rows
-    return dict(scope=scope, source=h.SOURCE, origin="generated", series=series)
+    return dict(scope=scope, source=h.SOURCE, origin=digest("generated"), series=series)
 
 
 def freeze(obj):
@@ -202,3 +202,68 @@ class HistoricalTests(unittest.TestCase):
         changed = replay()
         self.assertEqual(original["result"]["ledger"][:201], changed["result"]["ledger"][:201])
         self.assertNotEqual(original["result_sha256"], changed["result_sha256"])
+
+
+class Sensitivity(unittest.TestCase):
+    def setUp(self):
+        self.obj = fixture("VAL")
+
+    def test_rules(self):
+        for rows in self.obj["series"].values():
+            for row in rows:
+                row.update(open=100, high=100, low=100, close=100)
+        btc = self.obj["series"][h.ASSETS[0]]
+        btc[0].update(low=50, close=50)
+        btc[100].update(high=200, close=200)
+        btc[101].update(open=200, high=200)
+
+        def ledger(b):
+            key = f"MSL-HIST-01/VAL/B0{b}/D0/K0"
+            return h._compute("VAL", canonical(self.obj), freeze(self.obj), key)["result"]["ledger"]
+
+        hold, daily, trend = map(ledger, (1, 4, 5))
+        self.assertAlmostEqual(hold[1]["equity"], 20000)
+        self.assertAlmostEqual(hold[2]["equity"], 10000)
+        # One third doubles. At the second open reset to thirds before BTC halves.
+        self.assertAlmostEqual(daily[1]["equity"], 10000 * 4/3)
+        self.assertAlmostEqual(daily[2]["equity"], 10000 * 4/3 * 5/6)
+        # BTC mean 99.5 (last 99 mean 100), others tie. Two sleeves stay cash.
+        self.assertAlmostEqual(trend[1]["cash"], 20000/3)
+        self.assertAlmostEqual(trend[1]["equity"], 40000/3)
+        self.assertAlmostEqual(trend[2]["equity"], 40000/3 * 5/6)
+        self.assertAlmostEqual(trend[3]["invested_fraction"], 0)
+
+    def rejected(self, prefix=b""):
+        record = json.loads(freeze(self.obj))
+        # Mirror the kernel's projection even for a wrong source or fourth asset.
+        record["source"] = h.SOURCE
+        record["series_sha256"] = {s: digest(self.obj["series"][s]) for s in h.ASSETS}
+        with self.assertRaises(ValueError):
+            h._check("VAL", prefix + canonical(self.obj), canonical(record))
+
+    def test_size(self):
+        for rows in self.obj["series"].values():
+            rows.append(dict(rows[-1], timestamp="2025-01-01T00:00:00Z"))
+        self.rejected()
+
+    def test_assets(self):
+        self.obj["series"]["extra"] = self.obj["series"][h.ASSETS[0]]
+        self.rejected()
+
+    def test_source(self):
+        self.obj["source"] = "other"
+        self.rejected()
+
+    def test_origin(self):
+        self.obj["origin"] = ""
+        self.rejected()
+
+    def test_bytes(self):
+        self.rejected(b" ")
+
+    def test_modules(self):
+        import hashlib
+        names = "__init__.py historical_runner.py runner.py benchmarks.py backtest.py data.py".split()
+        self.assertEqual(h._runtime()["modules"], {
+            n: hashlib.sha256(Path(h.__file__).with_name(n).read_bytes()).hexdigest()
+            for n in names})

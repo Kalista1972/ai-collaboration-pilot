@@ -50,6 +50,7 @@ def _runtime():
     names = ("__init__.py", "historical_runner.py", "runner.py",
              "benchmarks.py", "backtest.py", "data.py")
     return dict(python=sys.version, implementation=sys.implementation.name,
+                executable=hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest(),
                 platform=sys.platform, modules={
                     name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                     for name in names})
@@ -68,7 +69,8 @@ def _check(scope, package, frozen):
     obj = _decode(package)
     _require(set(obj) == {"scope", "source", "origin", "series"})
     _require(obj["scope"] == scope and obj["source"] == SOURCE)
-    _require(type(obj["origin"]) is str and obj["origin"].strip())
+    _require(type(obj["origin"]) is str and len(obj["origin"]) == 64
+             and set(obj["origin"]) <= set("0123456789abcdef"))
     series = obj["series"]
     _require(type(series) is dict and set(series) == set(ASSETS))
     first, start, end, size = WINDOWS[scope]
@@ -109,10 +111,28 @@ def _compute(scope, package, frozen, attempt):
                       delay=cell["delay"], history_mode=cell["history_mode"],
                       warmup=99, start=start + "T00:00:00Z", end=end + "T00:00:00Z")
     result["metrics"]["ending_nav"] = result["ledger"][-1]["equity"]
+    return _artifact(record, attempt, result)
+
+
+def _artifact(record, attempt, result):
+    cell = next(c for c in record["cells"] if c["id"] == attempt)
+    checksum = digest(result)
     envelope = dict(record=record, attempt=attempt, currency="USDC",
-                    limitations=LIMITS, mark="daily close", lag=1 + cell["delay"])
+                    result_sha256=checksum, limitations=LIMITS,
+                    mark="daily close", lag=1 + cell["delay"])
     return dict(envelope=envelope, envelope_sha256=digest(envelope),
-                result=result, result_sha256=digest(result))
+                result=result, result_sha256=checksum)
+
+
+def verify(scope, package, frozen, attempt, raw):
+    """Check against the host reservation, never an ID supplied by the output."""
+    _, record = _check(scope, package, frozen)
+    _require(type(attempt) is str and attempt in [c["id"] for c in record["cells"]])
+    output = _decode(raw)
+    result = output.get("result")
+    _require(type(result) is dict and "metrics" in result and "ledger" in result)
+    _require(raw == canonical(_artifact(record, attempt, result)))
+    return digest(output)
 
 
 if __name__ == "__main__":

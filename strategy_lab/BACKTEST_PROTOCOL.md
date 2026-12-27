@@ -143,24 +143,68 @@ and D1 second open each cross K0 diagnostic 0/0 and hypothetical K1 10/5,
 K2 25/10 and K3 50/25 per-side fee/slippage bps. Report every cell without
 selection. NAV uses closing marks without liquidation.
 
-### Required independent host before any future release
+### MSL-RUNNER-02 retrospective controls (supersede prior host requirements)
 
-* After separate approvals and review, independently verify private source,
-  candidate and segment lineage. Authenticate a sponsor-controlled immutable
-  grant against an external trust anchor. Bind exact reviewed commit,
-  measured read-only worker image, interpreter and dependencies, freeze
-  record, scope, complete plan, attempt IDs, validity and revocation state.
-  Refuse any uncertainty, stale or mismatched state before releasing data.
-  VAL requires a separate grant after verified DEV freeze.
-* Enforce a fresh isolated worker with no network, credentials, writable
-  repository, full source dataset, other segment or shared caches. Deliver
-  only the authorised package via read-only input and collect output via
-  a private host-controlled channel. Verify isolation before each release.
-* In an external append-only ledger reserve each full campaign cell ID
-  atomically once before dispatch, including all cash cells. Journal access,
-  refusals, starts, successes and failures. Reconcile crashes as aborted and
-  unstarted IDs as missing against the frozen plan. Stop on failure or audit
-  loss, never retry or silently omit cells. A zero-volume fill aborts for
-  data quality after the fact. Never use same-day volume to select trades.
-  The unit-test host models events in memory only. It cannot provide durable
-  uniqueness, authentication, process isolation or independent approval.
+No historical release. For offline synthetic verification from the repository root
+with Python 3.11+ on POSIX, run
+
+    python3 -I -B -m unittest discover -s strategy_lab/tests -v
+
+The two module commands below must both raise PermissionError.
+
+    python3 -B -m strategy_lab.historical_launcher
+    python3 -B -m strategy_lab.historical_runner
+
+The Offline.test_stages integration test is the executable example for one
+simulated release per stage. FakeHost in older kernel tests is only a double.
+The internal host calls the compute primitive in-process. No process isolation
+or independent identity is claimed. A Bubblewrap namespace probe failed at
+UID mapping (read-only filesystem). No successful isolation measurements.
+Agent execution stays disabled. Before AI-led execution, independently verify
+a separate worker under external sponsor approval and host logging. Demonstrate
+with generated canaries that sibling data and credentials are absent, external
+network is unavailable, code and only the selected input and plan are read-only,
+and only a bounded output area is writable. Never expose the source, host log,
+other segment or writable repository to that worker.
+
+#### Future procedural fallback, subject to acceptance
+
+1. Obtain independent Claude review and deployment acceptance. Separately
+   authorise private preparation. On a disconnected sponsor-controlled host
+   without an agent, verify checkout against the reviewed commit and verify
+   the exact interpreter, libraries and environment independently. Use a clean
+   checkout without bytecode caches and a single private campaign directory
+   with restrictive permissions. Keep the directory fixed across stages.
+2. On the preparation side, use historical_packager.prepare once for the
+   permitted scope. Supply collector file bytes (one LF), exact original and
+   candidate manifests and a separately verified canonical projection of
+   source_snapshot_sha256, source_manifest_sha256, candidate_manifest_sha256,
+   source_series_sha256 and series_sha256. Check these against both retained
+   coverage records, including original normalized series and file hash.
+   Never derive the trusted pins from the input under test. Origin is the
+   digest of this projection. No prices outside the stage enter its output.
+   Private snapshot availability and compatibility remain unverified.
+3. Independently freeze the selected package, record and host release
+   (_release) including the reviewed revision, interpreter, code, plan and
+   lineage. Obtain direct sponsor approval outside compute for DEV only.
+   Sponsor operation of a separately accepted offline entry point would invoke
+   _stage once for all 48 IDs with the independent recorded projection. There is no enabled production command here.
+   A matching JSON record, comment, tag or same-user folder proves neither
+   approval nor isolation. Immutable remote logs, signed revocable grants
+   and measured worker images remain later-stage considerations.
+4. Preserve every directory, including failures. After exit, reconcile against
+   the independent freeze and receipt. Investigate any torn log, missing file,
+   uncommitted output or unmatched start as an incident. Never retry or
+   overwrite. Keep an outside timestamped copy of the final receipt and
+   failed-run evidence. Chained hashes detect inconsistencies against that
+   anchor. They cannot authenticate authorship or stop a host replacing
+   the campaign before anchoring. A new working directory defeats local
+   uniqueness. Sponsor custody and an external attempt register are essential.
+5. Freeze DEV, independently review the specified eight replication cells
+   under separate access approval and retain the complete private record.
+   Only then separately authorise VAL preparation and release. Bind the
+   externally retained DEV receipt to a fresh VAL approval. Host rechecks
+   DEV artifacts before dispatch. Never infer approval from package presence.
+   Keep results, failures, paths and all new input fingerprints private.
+   These publicly knowable retrospective windows are no clean holdout.
+   No promotion, paper trading, orders or live use.
