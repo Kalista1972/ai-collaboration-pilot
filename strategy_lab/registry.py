@@ -9,9 +9,6 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 
-CRYPTO_SPOT = "crypto_spot"
-EQUITY_TOKEN = "equity_token"
-
 
 def canonical_instrument_id(
     venue: str,
@@ -37,8 +34,6 @@ def validate_instrument(record: Mapping[str, Any]) -> None:
     missing = [key for key in required if key not in record]
     if missing:
         raise ValueError(f"missing required fields: {', '.join(missing)}")
-    if record["asset_class"] == CRYPTO_SPOT:
-        raise ValueError("use asset_class='crypto' with instrument_type='spot'")
     if record["instrument_type"] == "spot" and record["asset_class"] not in {"crypto", "equity_token", "etf_token"}:
         raise ValueError("unsupported spot asset class")
     if record["instrument_type"] == "classic_stock_token" and record["venue"] != "robinhood_eu":
