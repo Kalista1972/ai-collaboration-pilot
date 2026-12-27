@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+import sys
+from collections.abc import Mapping
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -49,22 +51,36 @@ def fixture():
             B: [row(i, -1) for i in range(2, 512)]}
 
 
-def common_window(source):
-    source = plain(source)
-    require(canonical(source) == canonical(fixture()))
+def common_window(source, instruments):
+    """Intersect complete daily sources by exact ID. Return [start, end) and rows."""
+    if not isinstance(source, Mapping):
+        raise ValueError("instrument mapping required")
+    source = plain(dict(source))
+    if (not source
+            or not isinstance(instruments, (list, tuple, set, frozenset))
+            or any(type(s) is not str or not s.strip() for s in instruments)
+            or len(instruments) != len(source) or set(instruments) != set(source)):
+        raise ValueError("exact nonempty instrument set required")
     grids = {s: validate_grid({s: rows}) for s, rows in source.items()}
     first = max(g[0] for g in grids.values())
     last = min(g[-1] for g in grids.values())
+    if first > last:
+        raise ValueError("empty common window")
     series = {s: [r for r in rows if first <= r["timestamp"] <= last]
               for s, rows in source.items()}
     grid = validate_grid(series)
     require(grid[0] == first and grid[-1] == last)
     end = (date.fromisoformat(last[:10]) + timedelta(days=1)).isoformat() + "T00:00:00Z"
-    manifest = dict(kind="generated-v2", quote="TEST", instruments=[A, B],
+    manifest = dict(kind="daily-intersection", instruments=sorted(source),
                     interval="1d", timezone="UTC", start=first, end=end,
                     coverage="pass", source_sha256={s: digest(source[s]) for s in source},
                     series_sha256={s: digest(series[s]) for s in series})
     return manifest, series
+
+
+def synthetic_window():
+    manifest, rows = common_window(fixture(), [A, B])
+    return dict(manifest, kind="generated-v2", quote="TEST"), rows
 
 
 def benchmark(name):
@@ -96,7 +112,7 @@ def freeze(manifest, strategy, cost, delay, segments, revision):
                   warmup=99, segments=segments, initial_cash=100,
                   metrics="daily-365-v2", policy="research-only-no-promotion")
     hashes = {k: digest(v) for k, v in fields.items()}
-    for module in ("benchmarks.py", "backtest.py", "data.py", "runner.py"):
+    for module in ("__init__.py", "benchmarks.py", "backtest.py", "data.py", "runner.py"):
         hashes[module] = hashlib.sha256(Path(__file__).with_name(module).read_bytes()).hexdigest()
     return plain(dict(schema="synthetic-v2", revision=revision, hashes=hashes, **fields))
 
@@ -104,7 +120,7 @@ def freeze(manifest, strategy, cost, delay, segments, revision):
 def run(experiment, series, *, revision, scope, approval=None):
     e, rows, record = map(plain, (experiment, series, approval))
     require(type(e) is dict and type(scope) is str)
-    manifest, expected = common_window(fixture())
+    manifest, expected = synthetic_window()
     require(canonical(rows) == canonical(expected))
     frozen = freeze(manifest, e.get("strategy"), e.get("cost"), e.get("delay"),
                     e.get("segments"), revision)
@@ -116,10 +132,14 @@ def run(experiment, series, *, revision, scope, approval=None):
                    manifest_sha256=digest(manifest), series_sha256=manifest["series_sha256"])
     require(canonical(record) == canonical(dict(binding, synthetic_only=True)))
     fee, slip = e["cost"]
+    mode = "indicator" if e["strategy"] == "trend-100" else "evaluation"
     result = simulate(rows, benchmark(e["strategy"]), initial_cash=e["initial_cash"],
                       fee_bps=fee, slippage_bps=slip, delay=e["delay"], warmup=e["warmup"],
-                      start=segment["start"], end=segment["end"])
+                      history_mode=mode, start=segment["start"], end=segment["end"])
     envelope = dict(binding, hashes=e["hashes"], segment=segment, strategy=e["strategy"],
+                    runtime=dict(implementation=sys.implementation.name, version=sys.version),
+                    execution_model=dict(history_mode=mode, interval="1d",
+                                         signal="close", fill="open", lag_bars=1 + e["delay"]),
                     research_only=True, costs_verified=False, cost=e["cost"],
                     cost_label="hypothetical" if fee else "diagnostic zero-cost",
                     blockers=["synthetic only", "eligibility", "costs", "independent review"],

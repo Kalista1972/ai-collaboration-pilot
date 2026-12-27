@@ -60,21 +60,52 @@ Suggested sensitivity scenarios in per-side bps (fee/slippage): 0/0 diagnostic,
 Zero-cost performance cannot support promotion. Real cost evidence and account
 eligibility remain prerequisites.
 
-## Proposed research split (UTC, end-exclusive)
+## Frozen proposed dates
 
-- Development: 2021-06-17 to 2024-01-01.
-- Validation: 2024-01-01 to 2025-01-01.
-- Retrospective secondary check only, 2025-01-01 to 2026-12-27.
+All intervals use UTC midnight and exclude the end. Coverage and the
+99-close requirement alone determine the dates. No price outcomes or
+parameter selection informed this split.
 
-These historical ranges convey no grants. The proposed development start lacks
-99 earlier common bars. A future freeze would need a later evaluation start or
-separately verified history. Model training and human hindsight contaminate
-the retrospective period. BTC/ETH/SOL are selected survivors. The common start
-reflects coverage conditional on that selection. Neither a first candle nor a
-retrieval timestamp establishes listing or account eligibility. Inference is
-conditional on these assets. Reserve separately authorised prospective evidence
-strictly after actual experiment freeze, with no tuning on that evidence.
-Predeclare search limits and report all attempts, including rejections.
+| Purpose | Start | End | Days |
+|---|---|---|---|
+| Signal history only | 2021-06-17 | 2021-09-24 | 99 |
+| Development | 2021-09-24 | 2024-01-01 | 829 |
+| Validation | 2024-01-01 | 2025-01-01 | 366 |
 
-See [correction evidence](evidence/CORRECT-01.md) for executable synthetic
-constraints and outstanding review. No historical or prospective evaluation.
+Validation restarts from cash. Its preceding 99 closes serve only as
+indicator history. Keep 2025–26 quarantined with no access. All historical
+periods are retrospective, with human hindsight and possible model training
+exposure. None is a clean holdout. Coverage and inference are conditional on
+selected survivors BTC/ETH/SOL. First candles do not prove listing history.
+Reserve separately authorised prospective observations strictly after actual
+experiment freeze, without tuning on them. Predeclare limits and report
+every attempt including failures.
+
+## Synthetic execution and remaining limits
+
+Pass explicit history_mode with any positive warm-up. In evaluation mode
+the history starts at the first evaluation close, including for wrapped hold
+and periodic callbacks. Indicator mode prepends exactly the requested prior
+closes. With zero warm-up the default is evaluation. The runner selects
+indicator for trend-100 and evaluation for every other reviewed benchmark.
+The envelope labels the implementation, full Python version and daily
+close-to-open model. Expect byte-identical replay with identical inputs,
+source and pinned runtime only. Cross-version bytes may differ.
+
+runner.common_window(source, instruments) takes supplied daily OHLCV lists
+keyed by exact IDs. It validates even discarded tails and returns a UTC
+[start, end) intersection with SHA-256 per original and filtered list over
+compact sorted-key JSON. It neither infers quotes nor grants execution.
+Only regenerated synthetic TEST rows pass the runner. Caller-supplied
+revision and scoped record check consistency only. Module hashes describe
+disk files and cannot attest loaded code. There is no sandbox, external
+approval ledger, split storage or one-use grant. See the historical
+[correction evidence](evidence/CORRECT-01.md). Six legacy snapshot records
+marked delisted fall outside current validation. Preserve the snapshot
+and require a reviewed replacement before relying on it.
+
+Full-day zero volume is known after the open. Treat refusal as a post-run
+data-quality stop and retain aborted attempts in any future access log.
+French account entitlement, distinct USDC book, fee tiers, spread and depth
+remain unresolved. The original gate stays blocked and the candidate stays
+unapproved. Technical completion grants no market-data access or research.

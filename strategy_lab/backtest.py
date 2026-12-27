@@ -160,7 +160,8 @@ def metrics(initial, ledger, trades):
 
 
 def simulate(series, signal, *, initial_cash, fee_bps, slippage_bps,
-             max_position_weight=1.0, start=None, end=None, warmup=0, delay=0):
+             max_position_weight=1.0, start=None, end=None, warmup=0, delay=0,
+             history_mode=None):
     """Signal(history) returns targets or None to hold; history contains only closes.
 
     First session starts in cash. The final signal is intentionally not called
@@ -171,6 +172,10 @@ def simulate(series, signal, *, initial_cash, fee_bps, slippage_bps,
         raise ValueError("unsupported extra daily bars")
     if type(warmup) is not int or warmup < 0:
         raise ValueError("invalid warmup")
+    if history_mode is None and not warmup:
+        history_mode = "evaluation"
+    if type(history_mode) is not str or history_mode not in ("evaluation", "indicator"):
+        raise ValueError("explicit evaluation or indicator history required")
     if start is None and end is None and not warmup:
         first, stop = 0, len(dates)
     else:
@@ -180,8 +185,9 @@ def simulate(series, signal, *, initial_cash, fee_bps, slippage_bps,
         stop = boundaries.index(end)
         if first < warmup or stop <= first:
             raise ValueError("insufficient history or empty window")
-        if warmup + 1 < getattr(signal, "lookback", 1):
+        if (warmup if history_mode == "indicator" else 0) + 1 < getattr(signal, "lookback", 1):
             raise ValueError("trend requires earlier closes")
+    offset = first if history_mode == "evaluation" else first - warmup
     initial = number(initial_cash, "initial_cash")
     if not initial:
         raise ValueError("positive starting cash required")
@@ -220,7 +226,6 @@ def simulate(series, signal, *, initial_cash, fee_bps, slippage_bps,
                        "positions": dict(qty), "invested_fraction": position_value/nav,
                        "turnover": turnover})
         if i + lag < stop:
-            offset = first if getattr(signal, "evaluation_clock", False) else first - warmup
             history = MappingProxyType({s: closes[s][offset:i+1] for s in symbols})
             queue[i + lag] = checked_weights(signal(history), symbols, cap)
     return {"delay": delay, "warmup": warmup,

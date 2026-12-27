@@ -60,11 +60,11 @@ def validate_data_manifest(manifest: Mapping[str, Any]) -> None:
             raise ValueError(f"{field} must be an ISO-8601 UTC string ending in Z")
         try:
             parsed = datetime.fromisoformat(value[:-1] + "+00:00")
-            if field != "created_at" and manifest["bar_interval"] == "1d":
-                if value != parsed.date().isoformat() + "T00:00:00Z":
-                    raise ValueError("UTC midnight required")
         except ValueError as exc:
             raise ValueError(f"{field} is not valid ISO-8601") from exc
+        if field != "created_at" and manifest["bar_interval"] == "1d":
+            if value != parsed.date().isoformat() + "T00:00:00Z":
+                raise ValueError(f"{field} requires UTC midnight")
     if datetime.fromisoformat(manifest["start"][:-1] + "+00:00") >= datetime.fromisoformat(manifest["end"][:-1] + "+00:00"):
         raise ValueError("manifest start must precede end")
     if not isinstance(manifest["sources"], list) or not manifest["sources"]:
