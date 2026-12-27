@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kalista1972/ai-collaboration-pilot/blob/main/strategy_lab/schemas/experiment.schema.json",
+  "title": "Meridian Strategy Lab frozen experiment manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "experiment_id", "created_at", "research_question", "universe_snapshot",
+    "data", "strategy", "evaluation", "risk_limits", "status"
+  ],
+  "properties": {
+    "experiment_id": {"type": "string", "pattern": "^EXP-[0-9]{8}-[a-z0-9-]+$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "research_question": {"type": "string", "minLength": 20},
+    "universe_snapshot": {"type": "string", "minLength": 1},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frequency", "sources", "train", "validation", "holdout"],
+      "properties": {
+        "frequency": {"type": "string", "enum": ["daily", "hourly", "four_hourly", "other"]},
+        "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "train": {"$ref": "#/$defs/dateRange"},
+        "validation": {"$ref": "#/$defs/dateRange"},
+        "holdout": {"$ref": "#/$defs/dateRange"},
+        "timezone": {"type": "string", "default": "UTC"},
+        "checksum": {"type": ["string", "null"]}
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "signal", "position_sizing", "rebalance", "parameters"],
+      "properties": {
+        "family": {"type": "string", "enum": ["trend", "momentum", "mean_reversion", "volatility", "relative_value", "blend", "other"]},
+        "signal": {"type": "string", "minLength": 20},
+        "position_sizing": {"type": "string", "minLength": 10},
+        "rebalance": {"type": "string", "minLength": 5},
+        "parameters": {"type": "object"},
+        "expected_failure_modes": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "cost_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fee_bps", "slippage_bps", "quote_policy"],
+      "properties": {
+        "fee_bps": {"type": "number", "minimum": 0},
+        "slippage_bps": {"type": "number", "minimum": 0},
+        "quote_policy": {"type": "string", "enum": ["usdc_preferred", "fiat_fallback_explicit"]},
+        "fx_cost_bps": {"type": "number", "minimum": 0, "default": 0}
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metrics", "robustness_tests", "promotion_criteria"],
+      "properties": {
+        "metrics": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "robustness_tests": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "promotion_criteria": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "risk_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leverage", "max_position_pct", "max_drawdown_action"],
+      "properties": {
+        "leverage": {"type": "number", "const": 1},
+        "max_position_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "max_drawdown_action": {"type": "string", "minLength": 10}
+      }
+    },
+    "status": {"type": "string", "enum": ["frozen", "running", "complete", "rejected", "promoted"]}
+  },
+  "$defs": {
+    "dateRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": {"type": "string", "format": "date"},
+        "end": {"type": "string", "format": "date"}
+      }
+    }
+  }
+}
