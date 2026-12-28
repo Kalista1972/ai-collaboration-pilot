@@ -112,7 +112,7 @@ unapproved. Technical completion grants no market-data access or research.
 
 ## MSL-HIST-01 engineering boundary
 
-Historical launch is disabled unconditionally. Only generated unit fixtures
+Historical launch is disabled unconditionally. Only generated fixtures
 exercise the internal computation primitive. Anyone with arbitrary Python
 execution could invoke internals or replace code. Neither module privacy,
 a caller's record, an environment variable nor same-user directories
@@ -123,7 +123,7 @@ runner.canonical, no trailing newline). A package has exactly scope, source
 (coinbase_advanced_historical_candles), origin (private frozen source
 identifier) and series (three exact Coinbase USDC spot IDs, ordered daily
 OHLCV lists). The separate freeze record binds these identifiers, SHA-256
-of the package and each canonical list, window, warm-up, runtime and full
+of the package and each canonical list, window, warm-up and full
 ordered 48-cell plan. The kernel recomputes these fields for equality.
 This detects inconsistencies only. Disk hashes cannot attest loaded code
 or establish provenance. Keep the entire envelope, results, ledger, fills,
@@ -143,68 +143,114 @@ and D1 second open each cross K0 diagnostic 0/0 and hypothetical K1 10/5,
 K2 25/10 and K3 50/25 per-side fee/slippage bps. Report every cell without
 selection. NAV uses closing marks without liquidation.
 
-### MSL-RUNNER-02 retrospective controls (supersede prior host requirements)
+### MSL-RUNNER-03 synthetic commands
 
-No historical release. For offline synthetic verification from the repository root
-with Python 3.11+ on POSIX, run
+Run the offline suite from the repository root on POSIX with Python 3.11+.
 
     python3 -I -B -m unittest discover -s strategy_lab/tests -v
 
-The two module commands below must both raise PermissionError.
+The shipped commands accept only generated-v1. Preparation generates precisely
+one window with simulated five-field source pins. Launch regenerates it and
+requires exact bytes for package, freeze and lineage. Never point these commands
+at real inputs. No collector, snapshot path, market request or private grant
+is supported. The internal collector-format checks remain covered separately.
+The ordered 96 result hashes in Commands.test_commands are compared as one
+aggregate against the RUNNER-02 calculation on the same generated prices.
 
-    python3 -B -m strategy_lab.historical_launcher
-    python3 -B -m strategy_lab.historical_runner
+#### External custody and two steps
 
-The Offline.test_stages integration test is the executable example for one
-simulated release per stage. FakeHost in older kernel tests is only a double.
-The internal host calls the compute primitive in-process. No process isolation
-or independent identity is claimed. A Bubblewrap namespace probe failed at
-UID mapping (read-only filesystem). No successful isolation measurements.
-Agent execution stays disabled. Before AI-led execution, independently verify
-a separate worker under external sponsor approval and host logging. Demonstrate
-with generated canaries that sibling data and credentials are absent, external
-network is unavailable, code and only the selected input and plan are read-only,
-and only a bounded output area is writable. Never expose the source, host log,
-other segment or writable repository to that worker.
+1. An independent reviewer exports a clean read-only directory named
+   strategy_lab containing only the nine files below from the approved full
+   Git commit. Verify every file against that commit out of band. Exclude
+   caches, links, extra files and any writable or untrusted import roots.
+   Separately verify the Python executable, standard library, loader and
+   host image. In particular verify historical_launcher.py **before** invoking
+   it, since this bootstrap performs the checks before importing project code.
+   Keep files immutable throughout. Use a fresh process with -ISB.
+2. Supply REV independently and issue canonical PINS for each target build.
+   Use SHA-256 lowercase hex over exact bytes. The JSON object contains
+   revision (40 lowercase hex), host (filename to hash for historical_launcher.py,
+   historical_packager.py and historical_journal.py) and runtime. Runtime contains
+   python (sys.version), implementation (sys.implementation.name), platform
+   (sys.platform), executable (hash of sys.executable) and modules (filename to
+   hash for __init__.py, historical_runner.py, runner.py, benchmarks.py,
+   backtest.py and data.py). Obtain file hashes from the reviewed export and
+   runtime values from the approved image. Never derive authority by measuring
+   the working copy. A matching external manifest checks file equality, not
+   Git history, authenticity, loaded native libraries or a dishonest custodian.
+   The fixture harness simulates this independent supply.
+3. For preparation the custodian supplies canonical PREP with action "prepare",
+   scope "generated-v1", stage "DEV" or "VAL" and pins (the preparation PINS
+   object). Use an absent PACKAGE directory. Run only the authorised stage.
 
-#### Future procedural fallback, subject to acceptance
+       "$PY" -ISB "$CODE/historical_launcher.py" prepare --stage "$STAGE" \
+         --scope generated-v1 --revision "$REV" --pins "$PINS" \
+         --approval "$PREP" --package "$PACKAGE"
 
-1. Obtain independent Claude review and deployment acceptance. Separately
-   authorise private preparation. On a disconnected sponsor-controlled host
-   without an agent, verify checkout against the reviewed commit and verify
-   the exact interpreter, libraries and environment independently. Use a clean
-   checkout without bytecode caches and a single private campaign directory
-   with restrictive permissions. Keep the directory fixed across stages.
-2. On the preparation side, use historical_packager.prepare once for the
-   permitted scope. Supply collector file bytes (one LF), exact original and
-   candidate manifests and a separately verified canonical projection of
-   source_snapshot_sha256, source_manifest_sha256, candidate_manifest_sha256,
-   source_series_sha256 and series_sha256. Check these against both retained
-   coverage records, including original normalized series and file hash.
-   Never derive the trusted pins from the input under test. Origin is the
-   digest of this projection. No prices outside the stage enter its output.
-   Private snapshot availability and compatibility remain unverified.
-3. Independently freeze the selected package, record and host release
-   (_release) including the reviewed revision, interpreter, code, plan and
-   lineage. Obtain direct sponsor approval outside compute for DEV only.
-   Sponsor operation of a separately accepted offline entry point would invoke
-   _stage once for all 48 IDs with the independent recorded projection. There is no enabled production command here.
-   A matching JSON record, comment, tag or same-user folder proves neither
-   approval nor isolation. Immutable remote logs, signed revocable grants
-   and measured worker images remain later-stage considerations.
-4. Preserve every directory, including failures. After exit, reconcile against
-   the independent freeze and receipt. Investigate any torn log, missing file,
-   uncommitted output or unmatched start as an incident. Never retry or
-   overwrite. Keep an outside timestamped copy of the final receipt and
-   failed-run evidence. Chained hashes detect inconsistencies against that
-   anchor. They cannot authenticate authorship or stop a host replacing
-   the campaign before anchoring. A new working directory defeats local
-   uniqueness. Sponsor custody and an external attempt register are essential.
-5. Freeze DEV, independently review the specified eight replication cells
-   under separate access approval and retain the complete private record.
-   Only then separately authorise VAL preparation and release. Bind the
-   externally retained DEV receipt to a fresh VAL approval. Host rechecks
-   DEV artifacts before dispatch. Never infer approval from package presence.
-   Keep results, failures, paths and all new input fingerprints private.
-   These publicly knowable retrospective windows are no clean holdout.
-   No promotion, paper trading, orders or live use.
+4. Independently validate the three files and plan, then freeze them. The
+   data freeze is portable. For launch switch PY and PINS to the execution
+   build. The sponsor chooses a globally unused 8–64 character lowercase
+   ASCII letter/digit/hyphen ID and retains the approval externally. GRANT
+   is a canonical object with the execution PINS fields at top level plus
+   scope (the stage), run_id, mode, freeze (SHA-256 of exact freeze file)
+   and dev_receipt (null for DEV, retained DEV journal tip for VAL). Never
+   have the worker issue this document. The test mode explicitly authorises
+   in-process generated testing only. Use one pre-existing, durable,
+   single-writer REGISTRY outside the package and code.
+
+       "$PY" -ISB "$CODE/historical_launcher.py" launch --stage DEV \
+         --scope generated-v1 --revision "$REV" --pins "$PINS" \
+         --approval "$GRANT" --package "$PACKAGE" --registry "$REGISTRY" \
+         --run-id "$ID" --mode test
+
+   For separately approved synthetic VAL use the VAL package, new ID, new
+   grant and same registry. Substitute --stage VAL and append
+   --dev-id "$DEV_ID" --dev-receipt "$DEV_RECEIPT". The host checks the
+   persisted DEV receipt, chain, order, exact files, release and results using
+   the DEV runtime bound by that receipt. The worker receives no DEV artifacts.
+
+#### Isolated launch and recovery
+
+For preflight and the intended isolated invocation use the launch command
+above with --mode sandbox and a matching new sandbox grant and ID. This is
+still generated-only. Use a vetted minimal Linux image with /usr/bin/python3,
+merged /usr, /usr/lib and /usr/lib64 containing only trusted runtime files,
+Bubblewrap at /usr/bin/bwrap with --disable-userns support, working unprivileged
+user mappings and mount, network, PID, IPC and UTS namespaces. No privilege
+escalation or downgrade to test mode. The host first runs a fresh probe and
+checks runtime equality, then repeats the controls per cell. Check the
+sibling file and inherited environment canaries, descriptor closure, read-only
+mounts, interfaces and unreachable reserved test address. Only reviewed
+worker files and system runtime are mounted. Input is a read-only pipe,
+output a host-owned descriptor limited to 8 MiB per process. A stage can
+succeed only with verified artifacts. Shared kernel, host and runtime trust
+remain. No syscall filter or proof of general isolation. A blocked probe
+consumes the ID. Stop and retain evidence until a supported environment is
+separately verified. Historical activation requires another reviewed change,
+including a private scope, independent custody and private stage-only handoff.
+There is no historical invocation in this version.
+
+Retain every attempt file and run directory, including refusals. Parse and
+bootstrap failures before a safe registry is established require an external
+incident record. After admission the attempt file links UTC start and terminal
+records. A missing end, torn log, unmatched reservation, unexpected file or
+absent receipt requires investigation. Preserve partial evidence unchanged,
+even after a malformed grant. Never delete, repair, resume or reuse a consumed
+directory. Archive it externally and require a new explicit decision and ID.
+The stage journal declares all 48 IDs before dispatch and fsyncs each start
+before work. Retain the final receipt and all records outside the session.
+A local registry cannot prevent replay on another host, replacement before
+anchoring or deletion. Check the sponsor's external register before any grant.
+
+#### Research boundary
+
+Require independent Claude review and deployment acceptance first. Mechanical
+preparation and any transfer to an agent need separate direct consent. Obtain
+distinct approvals for DEV and VAL tied to immutable pins and one-time IDs.
+VAL additionally requires frozen DEV closeout, independent replication under
+separate approval and an externally retained receipt. Keep all private records
+and fingerprints out of public reports. A fresh research session gets only
+its authorised package, never the source, other stages, later prices or market
+queries. Agent separation is procedural for these retrospective explorations.
+Later data may be public or represented in training. Neither compliance nor
+runtime probes establish a blind holdout. No promotion or paper/live trading.

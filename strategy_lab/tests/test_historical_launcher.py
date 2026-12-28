@@ -19,6 +19,11 @@ from strategy_lab.runner import canonical, digest
 REV = "a" * 40
 
 
+def grant(stage, frozen, receipt=None):
+    return host._release(stage, frozen, host.manifest(ROOT, REV), "trial-" + stage.lower(),
+                         receipt, mode="test")
+
+
 def generated():
     old, new = [(ROOT / "manifests" / f"crypto_daily{x}_v1.json").read_bytes()
                 for x in ("", "_common_window_candidate")]
@@ -50,31 +55,37 @@ class Offline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.inputs = generated()
-        cls.dev = prepare("DEV", *cls.inputs)
-        cls.val = prepare("VAL", *cls.inputs)
-        cls.release = host._release("DEV", cls.dev[1], REV)
+        cls.prepared = prepare("DEV", *cls.inputs)
+        cls.dev = host.fixture("DEV")[:2]
+        cls.lineage = host.fixture("DEV")[2]
+        cls.prepared_val = prepare("VAL", *cls.inputs)
+        cls.val = host.fixture("VAL")[:2]
+        cls.pins = host.manifest(ROOT, REV)
+        cls.release = grant("DEV", cls.dev[1])
 
     def setUp(self):
         self.enterContext(chdir(self.enterContext(TemporaryDirectory())))
 
     def stage(self, *args):
-        return host._stage(*args, recorded=self.inputs[-1])
+        return host._stage(*args, recorded=self.lineage, pins=self.pins,
+                           run_id="trial-" + args[0].lower(), mode="test")
 
     def test_bad_lineage(self):
-        pins = json.loads(self.inputs[-1])
+        pins = json.loads(self.lineage)
         pins["source_snapshot_sha256"] = "0"*64
         with self.assertRaises(ValueError):
-            host._stage("DEV", *self.dev, REV, canonical(self.release), recorded=canonical(pins))
+            host._stage("DEV", *self.dev, REV, canonical(self.release), recorded=canonical(pins),
+                        pins=self.pins, run_id="trial-dev", mode="test")
         self.assertEqual(self.audit()["status"], "refused")
 
     def test_wrong_release(self):
         with self.assertRaises(ValueError):
-            self.stage("DEV", *self.dev, REV, canonical(host._release("VAL", self.val[1], REV)))
+            self.stage("DEV", *self.dev, REV, canonical(grant("VAL", self.val[1])))
         with self.assertRaises(ValueError):
             self.stage("VAL", *self.val, REV, canonical(self.release), (*self.dev, "0"*64))
 
     def test_packages(self):
-        for pair, size, last in [(self.dev, 928, "2023-12-31"), (self.val, 465, "2024-12-31")]:
+        for pair, size, last in [(self.prepared, 928, "2023-12-31"), (self.prepared_val, 465, "2024-12-31")]:
             for rows in json.loads(pair[0])["series"].values():
                 self.assertEqual(len(rows), size)
                 self.assertEqual(rows[-1]["timestamp"][:10], last)
@@ -107,11 +118,20 @@ class Offline(unittest.TestCase):
             self.stage("DEV", *self.dev, REV, canonical(self.release))
         with self.assertRaises(ValueError):
             reconcile("DEV", self.release, *self.dev, "wrong")
-        val = host._release("VAL", self.val[1], REV, receipt)
+        val = grant("VAL", self.val[1], receipt)
         final = self.stage("VAL", *self.val, REV, canonical(val), (*self.dev, receipt))
         self.assertNotEqual(final, receipt)
         for stage in ("DEV", "VAL"):
             self.assertEqual(len(list(Path(stage).glob("*.json"))), 48)
+        with self.assertRaisesRegex(ValueError, "DEV lineage"):
+            host._prior(*self.dev, receipt, "different", REV, Path("."))
+        extra = Path("DEV/extra")
+        extra.touch()
+        with self.assertRaises(ValueError):
+            reconcile("DEV", self.release, *self.dev, receipt)
+        extra.unlink()
+        with patch.object(h, "_runtime", side_effect=AssertionError):
+            reconcile("DEV", self.release, *self.dev, receipt)
         target = Path("DEV/00.json")
         target.write_bytes(Path("DEV/01.json").read_bytes())
         with self.assertRaises(ValueError):
@@ -133,7 +153,7 @@ class Offline(unittest.TestCase):
         for package, record, key, data in [
                 (*self.dev, h.IDS[8], raw[:-1]), (*self.dev, h.IDS[9], raw),
                 (self.val[0], self.dev[1], h.IDS[8], raw),
-                (self.dev[0], self.dev[1].replace(b"data.py", b"stale.py"), h.IDS[8], raw)]:
+                (self.dev[0], self.dev[1].replace(b"warmup", b"stale"), h.IDS[8], raw)]:
             with self.assertRaises(ValueError):
                 h.verify("DEV", package, record, key, data)
 
@@ -141,7 +161,7 @@ class Offline(unittest.TestCase):
         with self.assertRaises(PermissionError):
             host.h.launch({"approved": True})
         with self.assertRaises(ValueError):
-            self.stage("VAL", *self.val, REV, canonical(host._release("VAL", self.val[1], REV)))
+            self.stage("VAL", *self.val, REV, canonical(grant("VAL", self.val[1])))
         with self.assertRaises(ValueError):
             self.stage("DEV", *self.dev, "b"*40, canonical(self.release))
         self.assertEqual(self.audit()["status"], "refused")
@@ -184,3 +204,161 @@ class Offline(unittest.TestCase):
         with patch.object(h, "_compute", return_value={}), self.assertRaises(ValueError):
             self.stage("DEV", *self.dev, REV, canonical(self.release))
         self.assertEqual(self.audit()["status"], "failed")
+
+    def test_chain(self):
+        j = Journal("DEV", self.release)
+        j.reserve(h.IDS[0])
+        first, second = j.log.read_bytes().splitlines()
+        row = json.loads(second)
+        row["entry"]["previous"] = "0"*64
+        row["sha256"] = digest(row["entry"])
+        j.log.write_bytes(first+b"\n"+canonical(row)+b"\n")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_release_digest(self):
+        j = Journal("DEV", self.release)
+        self.assertEqual(json.loads(j.log.read_bytes())["entry"]["value"]["release"],
+                         digest(self.release))
+
+    def test_order(self):
+        with self.assertRaises(PermissionError):
+            Journal("DEV", self.release).reserve(h.IDS[1])
+
+    def test_attestation(self):
+        self.assertEqual(self.pins["host"]["historical_journal.py"],
+                         hashlib.sha256((ROOT/"historical_journal.py").read_bytes()).hexdigest())
+        self.assertEqual(h._runtime()["executable"],
+                         hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest())
+        with patch.object(h, "_runtime", side_effect=AssertionError):
+            self.assertEqual(prepare("DEV", *self.inputs), self.prepared)
+
+    def test_runtime_refused(self):
+        for k in ("python", "executable", "modules"):
+            bad = json.loads(canonical(self.pins))
+            bad["runtime"][k] = "stale"
+            with chdir(self.enterContext(TemporaryDirectory())), self.assertRaisesRegex(
+                    ValueError, "execution pins"):
+                host._stage("DEV", *self.dev, REV, canonical(dict(self.release, **bad)),
+                            recorded=self.lineage, pins=bad, run_id="trial-dev", mode="test")
+
+    def test_run_identity(self):
+        with patch("strategy_lab.historical_journal.utc", return_value="fixed"):
+            j = Journal("DEV", self.release)
+            with chdir(self.enterContext(TemporaryDirectory())):
+                other = Journal("DEV", dict(self.release, run_id="different"))
+                self.assertNotEqual(j.tip, other.tip)
+
+    def test_prior(self):
+        j = Journal("DEV", self.release)
+        with self.assertRaises(ValueError):
+            host._prior(*self.dev, j.tip, json.loads(self.dev[1])["origin"], REV, Path("."))
+
+
+class Commands(unittest.TestCase):
+    def setUp(self):
+        import shutil
+        self.enterContext(chdir(self.enterContext(TemporaryDirectory())))
+        self.root = Path.cwd()/"strategy_lab"
+        self.root.mkdir()
+        for name in host.HOST + host.WORKER:
+            shutil.copyfile(ROOT/name, self.root/name)
+        self.pins = host.manifest(ROOT, REV)
+        Path("pins").write_bytes(canonical(self.pins))
+        Path("registry").mkdir()
+
+    def test_revision(self):
+        for revision in ("a"*39, "g"*40, "A"*40):
+            with self.assertRaisesRegex(ValueError, "revision format"):
+                host.check_pins(self.root, revision, dict(self.pins, revision=revision))
+        with self.assertRaisesRegex(ValueError, "external pins"):
+            host.check_pins(self.root, "f"*40, self.pins)
+        (self.root/"extra.py").touch()
+        with self.assertRaisesRegex(ValueError, "file set"):
+            host.check_pins(self.root, REV, self.pins)
+        (self.root/"extra.py").unlink()
+        (self.root/"data.py").write_text("raise AssertionError")
+        with self.assertRaisesRegex(ValueError, "external pins"):
+            host.check_pins(self.root, REV, self.pins)
+
+    def command(self, action, stage, *extra, error=None, scope="generated-v1"):
+        import subprocess
+        args = [sys.executable, "-ISB", self.root/"historical_launcher.py", action,
+                "--stage", stage, "--scope", scope, "--revision", REV, "--pins", "pins",
+                "--approval", "grant", "--package", stage, *extra]
+        p = subprocess.run(args, capture_output=True, text=True)
+        if error:
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn(error, p.stderr)
+        else:
+            self.assertEqual(p.returncode, 0, p.stderr)
+
+    def prepare(self, stage):
+        Path("grant").write_bytes(canonical(dict(action="prepare", scope="generated-v1",
+                                                stage=stage, pins=self.pins)))
+        self.command("prepare", stage)
+
+    def test_refused(self):
+        self.command("prepare", "DEV", scope="real", error="invalid choice")
+        self.prepare("DEV")
+        opts = ["--mode", "test", "--registry", "registry", "--run-id"]
+        Path("grant").write_bytes(b"{")
+        self.command("launch", "DEV", *opts, "malformed", error="JSONDecodeError")
+        self.command("launch", "DEV", *opts, "malformed", error="FileExistsError")
+        Path("grant").write_bytes(canonical(grant("VAL", host.fixture("VAL")[1])))
+        self.command("launch", "DEV", *opts, "trial-val", error="ValueError: grant")
+        Path("DEV/package").write_bytes(b"{}")
+        self.command("launch", "DEV", *opts, "modified", error="generated package only")
+        self.assertFalse(list(Path("registry").glob("run-*/*/00.json")))
+        logs = list(Path("registry").glob("attempt-*"))
+        self.assertEqual(len(logs), 4)
+        for log in logs:
+            start, end = map(json.loads, log.read_bytes().splitlines())
+            self.assertEqual(end["status"], "refused")
+            self.assertEqual(end["previous"], digest(start))
+
+    def test_commands(self):
+        receipt = None
+        values = []
+        for stage in ("DEV", "VAL"):
+            self.prepare(stage)
+            release = grant(stage, Path(stage, "freeze").read_bytes(), receipt)
+            Path("grant").write_bytes(canonical(release))
+            opts = ["--dev-id", "trial-dev", "--dev-receipt", receipt] if receipt else []
+            self.command("launch", stage, "--mode", "test", "--registry", "registry",
+                         "--run-id", release["run_id"], *opts)
+            directory = Path("registry", "run-"+release["run_id"])
+            receipt = (directory/"receipt").read_text()
+            for i in range(48):
+                obj = json.loads((directory/stage/f"{i:02}.json").read_bytes())
+                self.assertEqual(obj["envelope"]["release"], release)
+                values.append(digest(obj["result"]))
+        self.assertEqual(hashlib.sha256(("".join(v+"\n" for v in values)).encode()).hexdigest(),
+                         "7895c2c650f743e2f92d7e0aafe1bd44faa330faf031c8a1489ed3bd3e2e662e")
+
+    def test_external_pins_before_import(self):
+        self.prepare("DEV")
+        opts = ["--mode", "test", "--registry", "registry", "--run-id", "trial-dev"]
+        wrong = dict(self.pins, revision="f"*40)
+        Path("pins").write_bytes(canonical(wrong))
+        release = grant("DEV", Path("DEV/freeze").read_bytes())
+        Path("grant").write_bytes(canonical(dict(release, **wrong)))
+        self.command("launch", "DEV", *opts, error="external pins")
+        Path("pins").write_bytes(canonical(self.pins))
+        (self.root/"__init__.py").write_text("raise AssertionError")
+        self.command("launch", "DEV", *opts, error="external pins")
+        self.assertFalse(list(Path("registry").iterdir()))
+
+    def test_sandbox_refusal(self):
+        self.prepare("DEV")
+        release = dict(grant("DEV", Path("DEV/freeze").read_bytes()), mode="sandbox")
+        Path("grant").write_bytes(canonical(release))
+        args = host.argparse.Namespace(action="launch", stage="DEV", mode="sandbox",
+            package=Path("DEV"), registry=Path("registry"), approval=Path("grant"),
+            revision=REV, run_id="trial-dev", dev_id=None, dev_receipt=None)
+        with patch.object(host, "sandbox", side_effect=PermissionError), \
+                patch.object(h, "_compute") as compute, self.assertRaises(PermissionError):
+            host.execute(args, self.pins)
+        compute.assert_not_called()
+        lines = Path("registry/run-trial-dev/DEV/journal.jsonl").read_bytes().splitlines()
+        self.assertEqual([json.loads(l)["entry"]["event"] for l in lines], ["planned", "refused"])

@@ -27,7 +27,7 @@ def fixture(scope):
 def freeze(obj):
     scope = obj["scope"]
     return canonical(dict(scope=scope, source=obj["source"], origin=obj["origin"],
-                          package_sha256=digest(obj), runtime=h._runtime(),
+                          package_sha256=digest(obj),
                           series_sha256={s: digest(v) for s, v in obj["series"].items()},
                           window=h.WINDOWS[scope], warmup=99, cells=list(h._plan(scope))))
 
@@ -152,8 +152,7 @@ class HistoricalTests(unittest.TestCase):
 
     def test_bindings(self):
         host = FakeHost(fixture("DEV"))
-        for path, value in [(("runtime", "python"), "other"), (("scope",), "VAL"),
-                            (("runtime", "modules", "data.py"), "changed"),
+        for path, value in [(("scope",), "VAL"),
                             (("series_sha256", h.ASSETS[0]), "changed"),
                             (("package_sha256",), "changed"), (("origin",), "other"),
                             (("window", 0), "2025-01-01"), (("cells", 40, "lookback"), 99),

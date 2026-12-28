@@ -1,4 +1,4 @@
-"""Private host preparation only. No acquisition, persistence or execution."""
+"""Offline preparation primitives. Only generated fixtures exposed by CLI."""
 import hashlib
 
 from . import historical_runner as h
@@ -53,11 +53,37 @@ def prepare(scope, raw, original, candidate, recorded):
     left, right = (grid.index(d + "T00:00:00Z") for d in (first, end))
     h._require(right - left == n)
     series = {s: rows[left:right] for s, rows in selected.items()}
+    return _freeze(scope, pins, series)
+
+
+def _freeze(scope, pins, series):
     obj = dict(scope=scope, source=h.SOURCE, origin=digest(pins), series=series)
     record = dict(scope=scope, source=h.SOURCE, origin=obj["origin"],
-                  package_sha256=digest(obj), runtime=h._runtime(),
+                  package_sha256=digest(obj),
                   series_sha256={s: digest(v) for s, v in series.items()},
                   window=h.WINDOWS[scope], warmup=99, cells=list(h._plan(scope)))
     package, frozen = canonical(obj), canonical(record)
     h._check(scope, package, frozen)
     return package, frozen
+
+
+def fixture(scope):
+    """Fixed synthetic lineage. Generate only the requested window."""
+    from datetime import date, timedelta
+    pins = {k: digest(["generated-v1", k]) for k in (
+        "source_snapshot_sha256", "source_manifest_sha256", "candidate_manifest_sha256")}
+    for key in ("source_series_sha256", "series_sha256"):
+        pins[key] = {s: digest(["generated-v1", key, s]) for s in h.ASSETS}
+    first, _, _, n = h.WINDOWS[scope]
+    series = {}
+    for j, symbol in enumerate(h.ASSETS):
+        rows = []
+        epoch = date(2021, 6, 17) if j == 2 else date(2021, 1, 1)
+        for i in range(n):
+            day = date.fromisoformat(first) + timedelta(days=i)
+            p = 100.0 + ((day - epoch).days * (j+1)) % 13
+            rows.append(dict(timestamp=str(day)+"T00:00:00Z", open=p, high=p,
+                             low=p, close=p, volume=10.0))
+        series[symbol] = rows
+    package, frozen = _freeze(scope, pins, series)
+    return package, frozen, canonical(pins)

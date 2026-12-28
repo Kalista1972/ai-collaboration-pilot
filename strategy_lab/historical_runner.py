@@ -1,4 +1,4 @@
-"""MSL-HIST-01 private computation kernel. No production launcher exists."""
+"""MSL-HIST-01 private computation kernel. Historical execution disabled."""
 import hashlib
 import json
 import sys
@@ -83,18 +83,20 @@ def _check(scope, package, frozen):
     record = dict(scope=scope, source=SOURCE, origin=obj["origin"],
                   package_sha256=digest(obj),
                   series_sha256={s: digest(series[s]) for s in ASSETS},
-                  window=WINDOWS[scope], warmup=99, runtime=_runtime(),
+                  window=WINDOWS[scope], warmup=99,
                   cells=list(_plan(scope)))
     _require(type(frozen) is bytes and canonical(record) == frozen)
     return series, record
 
 
-def _compute(scope, package, frozen, attempt):
+def _compute(scope, package, frozen, attempt, *, release=None):
     """Internal one-cell primitive for isolated fixture tests. No paths or signals."""
     _require(type(scope) is str and scope in WINDOWS)
     _require(type(attempt) is str and attempt in IDS)
     cell = next((c for c in _plan(scope) if c["id"] == attempt), None)
     _require(cell is not None)
+    if release is not None:
+        _require(release["runtime"] == _runtime())
     series, record = _check(scope, package, frozen)
     strategy = attempt.split("/")[2]
     signal = {
@@ -111,27 +113,31 @@ def _compute(scope, package, frozen, attempt):
                       delay=cell["delay"], history_mode=cell["history_mode"],
                       warmup=99, start=start + "T00:00:00Z", end=end + "T00:00:00Z")
     result["metrics"]["ending_nav"] = result["ledger"][-1]["equity"]
-    return _artifact(record, attempt, result)
+    if release is not None:
+        _require(release["runtime"] == _runtime())
+    return _artifact(record, attempt, result, release)
 
 
-def _artifact(record, attempt, result):
+def _artifact(record, attempt, result, release=None):
     cell = next(c for c in record["cells"] if c["id"] == attempt)
     checksum = digest(result)
     envelope = dict(record=record, attempt=attempt, currency="USDC",
                     result_sha256=checksum, limitations=LIMITS,
                     mark="daily close", lag=1 + cell["delay"])
+    if release is not None:
+        envelope["release"] = release
     return dict(envelope=envelope, envelope_sha256=digest(envelope),
                 result=result, result_sha256=checksum)
 
 
-def verify(scope, package, frozen, attempt, raw):
+def verify(scope, package, frozen, attempt, raw, release=None):
     """Check against the host reservation, never an ID supplied by the output."""
     _, record = _check(scope, package, frozen)
     _require(type(attempt) is str and attempt in [c["id"] for c in record["cells"]])
     output = _decode(raw)
     result = output.get("result")
     _require(type(result) is dict and "metrics" in result and "ledger" in result)
-    _require(raw == canonical(_artifact(record, attempt, result)))
+    _require(raw == canonical(_artifact(record, attempt, result, release)))
     return digest(output)
 
 
