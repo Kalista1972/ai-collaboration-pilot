@@ -1,0 +1,212 @@
+{
+  "backtest_approved": false,
+  "coverage": {
+    "coinbase:btc-usdc:spot:usdc": {
+      "duplicates": 0,
+      "errors": [],
+      "expected": 2186,
+      "first": "2021-01-01T00:00:00Z",
+      "last": "2026-12-26T00:00:00Z",
+      "missing_count": 0,
+      "missing_first": null,
+      "missing_last": null,
+      "normalized_sha256": "08bb267c786cc0feb2ea999b16e8c424a54e1e2896aeb5d94a31e8edbaa28511",
+      "observed": 2186,
+      "requests": [
+        {
+          "end_exclusive": "2021-10-28T00:00:00Z",
+          "raw_sha256": "d01a03e1ada2c736e5ede4db305aa9ccefcf873b778a42a898ae97271b83dbce",
+          "returned": 300,
+          "start": "2021-01-01T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2022-08-24T00:00:00Z",
+          "raw_sha256": "7c3637c1c1372945d43d517609dfd9093aacbfc02148778fdeb0280fca6e81bc",
+          "returned": 300,
+          "start": "2021-10-28T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2023-06-20T00:00:00Z",
+          "raw_sha256": "25eabdabbf22ffcf6ce1849463f00adfc7308858fce04d7be266abc73886f6f9",
+          "returned": 300,
+          "start": "2022-08-24T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2024-04-15T00:00:00Z",
+          "raw_sha256": "b3ce4055df0bf9c236e4c223dbc3d8d1690550ba25c87bccbc57575f80f46f63",
+          "returned": 300,
+          "start": "2023-06-20T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-02-09T00:00:00Z",
+          "raw_sha256": "de9ff09ab1dfb1563a5aec51cb4e2a7ddc978c169ba24c8ac2b686768c31a9f9",
+          "returned": 300,
+          "start": "2024-04-15T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-12-06T00:00:00Z",
+          "raw_sha256": "7a6f8862c233d58082959c7a08ef37e81933d9d6bdb6e82f0f8ff95209d4db26",
+          "returned": 300,
+          "start": "2025-02-09T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-10-02T00:00:00Z",
+          "raw_sha256": "c465fab95764b43fbb67b354dc8f5561cd718fc517dab49a8cc0d432df2e75f6",
+          "returned": 300,
+          "start": "2025-12-06T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-12-27T00:00:00Z",
+          "raw_sha256": "2061192bed49f60eb5af6727162d378f3a80bd3e0e625c1659db3c5d85790ca0",
+          "returned": 86,
+          "start": "2026-10-02T00:00:00Z"
+        }
+      ],
+      "status": "pass",
+      "zero_volume_count": 0
+    },
+    "coinbase:eth-usdc:spot:usdc": {
+      "duplicates": 0,
+      "errors": [],
+      "expected": 2186,
+      "first": "2021-01-01T00:00:00Z",
+      "last": "2026-12-26T00:00:00Z",
+      "missing_count": 0,
+      "missing_first": null,
+      "missing_last": null,
+      "normalized_sha256": "76e67d138e97e445cd43d9b6a68aa7da4db273085f8fe601420ae062df8dfcb1",
+      "observed": 2186,
+      "requests": [
+        {
+          "end_exclusive": "2021-10-28T00:00:00Z",
+          "raw_sha256": "8bf780769934a4562da593e46bf7fc1fb24b6bd27b82bc2984cb5759d2b4da18",
+          "returned": 300,
+          "start": "2021-01-01T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2022-08-24T00:00:00Z",
+          "raw_sha256": "3ad4c8fbb4f6568a835aecbc91d925af7b94a49a2160e4259ea889a7d420a8aa",
+          "returned": 300,
+          "start": "2021-10-28T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2023-06-20T00:00:00Z",
+          "raw_sha256": "bd85b231f0eeb8f07f26cdf3f8ad241d79b5482c894a7147e062c123a7a8263a",
+          "returned": 300,
+          "start": "2022-08-24T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2024-04-15T00:00:00Z",
+          "raw_sha256": "21e619dba2d065b1261aafa6f4e070709d1f7b2b1507b684a798ffc57a15b86b",
+          "returned": 300,
+          "start": "2023-06-20T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-02-09T00:00:00Z",
+          "raw_sha256": "be4814ec2e274b74ccc74b0cadbdacabc3c2ff6032ea85ee4db7b057b272c4c9",
+          "returned": 300,
+          "start": "2024-04-15T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-12-06T00:00:00Z",
+          "raw_sha256": "270006bb0aba7a61e405cd96aa23f3133581d01203a815395edca31f49230055",
+          "returned": 300,
+          "start": "2025-02-09T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-10-02T00:00:00Z",
+          "raw_sha256": "2026b8b9df432a5b86886dc26c49f733b31e1d8f7702b50001d7713c9372f093",
+          "returned": 300,
+          "start": "2025-12-06T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-12-27T00:00:00Z",
+          "raw_sha256": "37c22a781b306e0141c86cf04b9b8109cb8f434c97d3304f794556d3a6e9c53d",
+          "returned": 86,
+          "start": "2026-10-02T00:00:00Z"
+        }
+      ],
+      "status": "pass",
+      "zero_volume_count": 0
+    },
+    "coinbase:sol-usdc:spot:usdc": {
+      "duplicates": 0,
+      "errors": [],
+      "expected": 2186,
+      "first": "2021-06-17T00:00:00Z",
+      "last": "2026-12-26T00:00:00Z",
+      "missing_count": 167,
+      "missing_first": "2021-01-01T00:00:00Z",
+      "missing_last": "2021-06-16T00:00:00Z",
+      "normalized_sha256": "8d64a48d48bbdc66c5ad41b9afbf1d4f0cc6f6dd0c283d5ffb6dbc2a49fa7618",
+      "observed": 2019,
+      "requests": [
+        {
+          "end_exclusive": "2021-10-28T00:00:00Z",
+          "raw_sha256": "6cc5930ad9debefff705145b8750384a101e75bb4cd97c77835d19c03cd6c302",
+          "returned": 133,
+          "start": "2021-01-01T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2022-08-24T00:00:00Z",
+          "raw_sha256": "41367af59a38cc153689334c4707122b2687c949a1ac60cefe6ba6f123cb26e0",
+          "returned": 300,
+          "start": "2021-10-28T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2023-06-20T00:00:00Z",
+          "raw_sha256": "279a5c5562c130e5a53a62ca2301e704d2ffaf4aa66ab8c368e8a95f4a43bd95",
+          "returned": 300,
+          "start": "2022-08-24T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2024-04-15T00:00:00Z",
+          "raw_sha256": "e07c9fef4f0240d45d7bc94aa67809b452c50214cfeac2883e28d4337cbc3ef9",
+          "returned": 300,
+          "start": "2023-06-20T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-02-09T00:00:00Z",
+          "raw_sha256": "d765d3d41d77e3745ad02a0be1a34936d099a32fe8d4e6ec0a34e1e999406b72",
+          "returned": 300,
+          "start": "2024-04-15T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2025-12-06T00:00:00Z",
+          "raw_sha256": "7ac4d4e802aaa75b246b775017531a9873d98f15b31177716acd77555e50ad02",
+          "returned": 300,
+          "start": "2025-02-09T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-10-02T00:00:00Z",
+          "raw_sha256": "8601f82a361dce673df87f8b2042564214b2b6e8697a33f6000c253865c73bb6",
+          "returned": 300,
+          "start": "2025-12-06T00:00:00Z"
+        },
+        {
+          "end_exclusive": "2026-12-27T00:00:00Z",
+          "raw_sha256": "cebf5f19df4871ff8d8498400fd525ee1702b97311faa368dc9372254e50a11c",
+          "returned": 86,
+          "start": "2026-10-02T00:00:00Z"
+        }
+      ],
+      "status": "blocked",
+      "zero_volume_count": 0
+    }
+  },
+  "data_status": "blocked",
+  "manifest_id": "crypto-daily-v1-2026-12-27",
+  "manifest_sha256": "aefc41a6dff23c65d3a77fe5630f11f2e3c70bf77b7b9cd3302a1bcc6431be37",
+  "notes": [
+    "Original manifest remains frozen; no backtesting approval.",
+    "SOL missing dates form a contiguous leading gap; candidate common window 2021-06-17 to 2026-12-26 inclusive, 2019 daily candles per instrument. This is coverage-based, not performance-based.",
+    "Normalized candle snapshot retained privately; public report contains no price series. Raw response hashes are recorded; raw responses were not preserved.",
+    "USDC product labels do not establish independently executed USDC liquidity, historical tradeability or French account entitlement. Fees and execution costs remain unverified.",
+    "No strategy was run."
+  ],
+  "retrieval_finished_at": "2026-12-27T11:36:38Z",
+  "retrieval_started_at": "2026-12-27T11:35:40Z",
+  "snapshot_file": "meridian_crypto_daily_2026-12-27.json",
+  "snapshot_file_sha256": "62b6026966cc31a2a9416d85ea2033f15e932770513001e2ae5da97ed75988b0",
+  "source": "coinbase_advanced_historical_candles"
+}

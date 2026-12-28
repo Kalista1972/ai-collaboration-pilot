@@ -1,0 +1,42 @@
+{
+  "manifest_id": "crypto-daily-common-window-candidate-v1-2026-12-27",
+  "created_at": "2026-12-27T12:02:52Z",
+  "universe_snapshot_id": "EU-2026-12-27T11:20:42Z",
+  "instruments": [
+    "coinbase:btc-usdc:spot:usdc",
+    "coinbase:eth-usdc:spot:usdc",
+    "coinbase:sol-usdc:spot:usdc"
+  ],
+  "bar_interval": "1d",
+  "start": "2021-06-17T00:00:00Z",
+  "end": "2026-12-27T00:00:00Z",
+  "timezone": "UTC",
+  "sources": [
+    "coinbase_advanced_historical_candles"
+  ],
+  "required_fields": [
+    "timestamp",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "missing_data_policy": "fail",
+  "fee_model": {
+    "currency": "USDC",
+    "maker_bps": null,
+    "taker_bps": null,
+    "spread_bps": null,
+    "status": "pending_verified_fee_schedule"
+  },
+  "adjustments": [
+    "no_split_adjustment_for_crypto_spot",
+    "no_forward_fill"
+  ],
+  "notes": [
+    "Candidate only; no approval to run a market-data strategy. Original manifest remains blocked.",
+    "Start selected solely from observed leading SOL coverage gap. No price data modified.",
+    "Fees, account entitlement and separate liquidity unverified; independent review required."
+  ]
+}

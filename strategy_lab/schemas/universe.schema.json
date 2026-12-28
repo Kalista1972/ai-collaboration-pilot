@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kalista1972/ai-collaboration-pilot/blob/main/strategy_lab/schemas/universe.schema.json",
+  "title": "Meridian Strategy Lab universe snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["snapshot_id", "as_of", "jurisdiction", "instruments"],
+  "properties": {
+    "snapshot_id": {"type": "string", "minLength": 1},
+    "as_of": {"type": "string", "format": "date-time"},
+    "jurisdiction": {"type": "string", "const": "EU"},
+    "sources": {"type": "array", "items": {"type": "string"}},
+    "snapshot_status": {"type": "string", "enum": ["inventory_pending", "complete", "partial"]},
+    "source_completeness": {"type": "object", "additionalProperties": {"type": "string"}},
+    "instruments": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/instrument"}
+    }
+  },
+  "$defs": {
+    "instrument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id", "venue", "symbol", "asset_class", "instrument_type",
+        "quote_currency", "status", "available_from"
+      ],
+      "properties": {
+        "instrument_id": {"type": "string", "pattern": "^[a-z0-9._:-]+$"},
+        "venue": {"type": "string", "enum": ["revolut_x", "coinbase", "robinhood_eu"]},
+        "symbol": {"type": "string", "minLength": 1},
+        "underlying": {"type": "string", "minLength": 1},
+        "asset_class": {"type": "string", "enum": ["crypto", "equity_token", "etf_token"]},
+        "instrument_type": {"type": "string", "enum": ["spot", "classic_stock_token"]},
+        "quote_currency": {"type": "string", "minLength": 3},
+        "usdc_preferred": {"type": "boolean", "default": false},
+        "status": {"type": "string", "enum": ["active", "inactive", "closing_only", "unknown"]},
+        "available_from": {"type": "string", "format": "date-time"},
+        "available_to": {"type": ["string", "null"], "format": "date-time"},
+        "trading_hours": {"type": ["string", "null"]},
+        "fee_bps": {"type": ["number", "null"], "minimum": 0},
+        "minimum_order": {"type": ["number", "null"], "minimum": 0},
+        "liquidity_24h_quote": {"type": ["number", "null"], "minimum": 0},
+        "history_start": {"type": ["string", "null"], "format": "date-time"},
+        "history_end": {"type": ["string", "null"], "format": "date-time"},
+        "source_ref": {"type": ["string", "null"]},
+        "notes": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}
