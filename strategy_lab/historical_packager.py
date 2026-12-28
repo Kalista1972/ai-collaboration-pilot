@@ -1,4 +1,4 @@
-"""Offline preparation primitives. Only generated fixtures exposed by CLI."""
+"""Offline one-stage preparation primitives."""
 import hashlib
 
 from . import historical_runner as h
@@ -87,3 +87,17 @@ def fixture(scope):
         series[symbol] = rows
     package, frozen = _freeze(scope, pins, series)
     return package, frozen, canonical(pins)
+
+
+def check_origin(recorded):
+    import re
+    pins = h._decode(recorded)
+    scalar = {"source_snapshot_sha256", "source_manifest_sha256", "candidate_manifest_sha256"}
+    maps = {"series_sha256", "source_series_sha256"}
+    h._require(set(pins) == scalar | maps)
+    values = [pins[k] for k in scalar]
+    for key in maps:
+        h._require(set(pins[key]) == set(h.ASSETS))
+        values.extend(pins[key].values())
+    h._require(all(re.fullmatch("[0-9a-f]{64}", v) for v in values))
+    h._require(recorded != fixture("DEV")[2])

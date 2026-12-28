@@ -255,12 +255,98 @@ class Offline(unittest.TestCase):
             host._prior(*self.dev, j.tip, json.loads(self.dev[1])["origin"], REV, Path("."))
 
 
+    def test_reader_digest(self):
+        j = Journal("DEV", self.release)
+        j.reserve(h.IDS[0])
+        rows = list(map(json.loads, j.log.read_bytes().splitlines()))
+        rows[0]["entry"]["value"]["release"] = "0"*64
+        for rechain in (False, True):
+            if rechain:
+                tip = None
+                for row in rows:
+                    row["entry"]["previous"] = tip
+                    tip = row["sha256"] = digest(row["entry"])
+            j.log.write_bytes(b"".join(canonical(r)+b"\n" for r in rows))
+            with self.assertRaises(ValueError):
+                self.audit()
+
+    def test_dispatch(self):
+        release = dict(self.release, mode="sandbox")
+        with patch.object(host, "sandbox", side_effect=[b"", PermissionError]) as worker, \
+                patch.object(h, "_compute", side_effect=AssertionError), self.assertRaises(PermissionError):
+            host._stage("DEV", *self.dev, REV, canonical(release), recorded=self.lineage,
+                        pins=self.pins, run_id="trial-dev", mode="sandbox")
+        self.assertEqual(worker.call_count, 2)
+
+    def test_generated_dev_cannot_release_history(self):
+        for mode in ("sandbox", "test"):
+            with chdir(self.enterContext(TemporaryDirectory())):
+                prior = dict(self.release, mode=mode)
+                journal = Journal("DEV", prior)
+                with patch.object(host, "sandbox", side_effect=AssertionError), self.assertRaisesRegex(
+                        ValueError, "DEV provenance"):
+                    host._stage("VAL", *self.prepared_val, REV,
+                        canonical(dict(self.release, run_id="trial-val")),
+                        (*self.dev, journal.tip), recorded=self.inputs[-1], pins=self.pins,
+                        run_id="trial-val", mode="sandbox", classification="historical-v1")
+
+    def test_history(self):
+        from argparse import Namespace
+        raw, old, new, lineage = self.inputs
+        for n, data in zip(("source", "original", "candidate"), self.inputs):
+            Path(n).write_bytes(data)
+        args = Namespace(revision=REV, action="prepare-history", stage="DEV", scope="historical-v1",
+                         run_id="prep-dev", source=Path("source"), original=Path("original"),
+                         candidate=Path("candidate"), approval=Path("grant"), package=Path("pkg"))
+        acceptance = dict(pins=self.pins, origin=digest(json.loads(lineage)),
+                          isolation="accepted-bwrap", deployment="reviewed")
+        custody = dict(lineage=lineage, acceptance=canonical(acceptance))
+        def permit(grant):
+            args.approval.write_bytes(canonical(grant))
+            custody["permit"] = canonical(dict(action=args.action, stage=args.stage,
+                run_id=args.run_id, acceptance=digest(acceptance), grant=digest(grant)))
+        permit(dict(action=args.action, stage=args.stage, scope=args.scope, pins=self.pins,
+                    run_id=args.run_id, acceptance=digest(acceptance)))
+        registry = Path.cwd()/"registry"
+        registry.mkdir()
+        with patch.object(host, "REGISTRY", registry), patch.object(host, "trusted",
+                side_effect=custody.__getitem__), patch.object(h, "_compute", side_effect=AssertionError):
+            with patch.dict(custody, lineage=self.lineage), self.assertRaises(ValueError):
+                host.execute(args, self.pins)
+            with patch.dict(custody, permit=b"{}"), self.assertRaises(ValueError):
+                host.execute(args, self.pins)
+            host.execute(args, self.pins)
+            self.assertEqual(Path("pkg/package").read_bytes(), self.prepared[0])
+            with self.assertRaises(FileExistsError):
+                host.execute(args, self.pins)
+            args.action, args.run_id, args.registry = "launch-history", "trial-dev", registry
+            args.dev_id = args.dev_receipt = None
+            args.mode = "test"
+            with self.assertRaises(ValueError):
+                host.execute(args, self.pins)
+            args.mode = "sandbox"
+            release = host._release("DEV", self.prepared[1], self.pins, args.run_id,
+                                    mode="sandbox", classification=args.scope)
+            permit(dict(release, classification="generated-v1"))
+            with self.assertRaisesRegex(ValueError, "historical grant"):
+                host.execute(args, self.pins)
+            permit(release)
+            with patch.dict(custody, lineage=canonical(dict(json.loads(lineage),
+                    source_snapshot_sha256="0"*64))), self.assertRaisesRegex(
+                        ValueError, "deployment acceptance"):
+                host.execute(args, self.pins)
+            with patch.object(host, "sandbox", side_effect=PermissionError) as worker, \
+                    self.assertRaises(PermissionError):
+                host.execute(args, self.pins)
+            worker.assert_called_once_with()
+            self.assertFalse(list(registry.glob("run-*/*/00.json")))
+
 class Commands(unittest.TestCase):
     def setUp(self):
         import shutil
         self.enterContext(chdir(self.enterContext(TemporaryDirectory())))
-        self.root = Path.cwd()/"strategy_lab"
-        self.root.mkdir()
+        self.root = Path.cwd()/"export"/"strategy_lab"
+        self.root.mkdir(parents=True)
         for name in host.HOST + host.WORKER:
             shutil.copyfile(ROOT/name, self.root/name)
         self.pins = host.manifest(ROOT, REV)
@@ -362,3 +448,93 @@ class Commands(unittest.TestCase):
         compute.assert_not_called()
         lines = Path("registry/run-trial-dev/DEV/journal.jsonl").read_bytes().splitlines()
         self.assertEqual([json.loads(l)["entry"]["event"] for l in lines], ["planned", "refused"])
+
+    def test_import_sibling_and_links(self):
+        marker = Path.cwd()/"loaded"
+        for path in (self.root.parent/"uuid.py", self.root.parent/"unrelated"):
+            path.write_text(f"open({str(marker)!r},'w').close()")
+            self.command("prepare", "DEV", error="import root")
+            self.assertFalse(marker.exists())
+            path.unlink()
+        (self.root/"data.py").unlink()
+        (self.root/"data.py").symlink_to(ROOT/"data.py")
+        self.command("prepare", "DEV", error="file set")
+
+    def test_preparation_mismatch(self):
+        Path("grant").write_bytes(canonical(dict(action="prepare", scope="generated-v1",
+                                                stage="VAL", pins=self.pins)))
+        self.command("prepare", "DEV", error="preparation grant")
+        self.assertFalse(Path("DEV").exists())
+
+    def test_boundary(self):
+        self.prepare("DEV")
+        self.prepare("VAL")
+        release = grant("DEV", Path("DEV/freeze").read_bytes())
+        Path("grant").write_bytes(canonical(release))
+        self.command("launch", "DEV", "--mode", "test", "--registry", "registry",
+                     "--run-id", "trial-dev")
+        directory = Path("registry/run-trial-dev")
+        receipt = (directory/"receipt").read_text()
+        pair = host.fixture("DEV")[:2]
+        origin = json.loads(pair[1])["origin"]
+        with self.assertRaisesRegex(ValueError, "DEV provenance"):
+            host._prior(*pair, receipt, origin, REV, directory, classification="historical-v1")
+        with self.assertRaisesRegex(ValueError, "DEV approval"):
+            host._prior(*pair, receipt, origin, "b"*40, directory)
+        val = dict(grant("VAL", Path("VAL/freeze").read_bytes(), receipt), mode="sandbox")
+        Path("grant").write_bytes(canonical(val))
+        self.command("launch", "VAL", "--mode", "sandbox", "--registry", "registry",
+                     "--run-id", "trial-val", "--dev-id", "trial-dev",
+                     "--dev-receipt", receipt, error="DEV provenance")
+        (directory/"receipt").write_text("0"*64)
+        with self.assertRaisesRegex(ValueError, "stored receipt"):
+            host._prior(*pair, receipt, origin, REV, directory)
+        (directory/"receipt").write_text(receipt)
+        log = directory/"DEV/journal.jsonl"
+        rows = list(map(json.loads, log.read_bytes().splitlines()))
+        rows[0]["entry"]["value"]["approval"]["scope"] = "VAL"
+        log.write_bytes(canonical(rows[0])+b"\n")
+        with self.assertRaisesRegex(ValueError, "DEV approval"):
+            host._prior(*pair, receipt, origin, REV, directory)
+
+
+class Probe(unittest.TestCase):
+    def test_adapter(self):
+        import os
+        from types import SimpleNamespace
+        with patch.object(sys, "executable", "/usr/bin/python3"), \
+                patch.object(host.subprocess, "run") as call:
+            host.sandbox(b"fixture")
+        cmd = call.call_args.args[0]
+        self.assertIn("--unshare-net", cmd)
+        self.assertIn("--clearenv", cmd)
+        self.assertEqual(cmd[cmd.index("--chdir")+1], "/")
+        self.assertNotIn("--bind", cmd)
+        self.assertEqual(cmd.count("--ro-bind"), 3 + len(host.WORKER))
+        self.assertIn(host.CANARIES.split("check(not Path")[0], cmd[-1])
+        # Execute the shipped checks with generated observations. Never connect.
+        code = cmd[-1].split("sys.path.append")[0]
+        def probe(pwd="/", cwd="/", secret=False, visible=False, writable="", net=False,
+                  access=os.O_RDONLY, locale="C.UTF-8"):
+            env = dict(PWD=pwd, LC_CTYPE=locale)
+            if secret:
+                env["UNEXPECTED"] = "canary"
+            system = SimpleNamespace(environ=env, getcwd=lambda: cwd, listdir=lambda _: ["code"],
+                O_ACCMODE=os.O_ACCMODE, O_RDONLY=os.O_RDONLY, ST_RDONLY=os.ST_RDONLY,
+                statvfs=lambda p: SimpleNamespace(f_flag=0 if p == writable else os.ST_RDONLY),
+                fstat=unavailable)
+            modules = dict(os=system, fcntl=SimpleNamespace(F_GETFL=3, fcntl=lambda *_: access),
+                resource=SimpleNamespace(RLIMIT_FSIZE=1, setrlimit=lambda *_: None),
+                pathlib=SimpleNamespace(Path=lambda _: SimpleNamespace(exists=lambda: visible)),
+                socket=SimpleNamespace(if_nameindex=lambda: [(1, "eth0" if net else "lo")],
+                                       socket=lambda: SimpleNamespace(connect=unavailable)))
+            with patch.dict(sys.modules, modules):
+                exec(code, {})
+        def unavailable(*_):
+            raise OSError(101, "generated")
+        probe()
+        for case in (dict(pwd="/host"), dict(cwd="/host"), dict(secret=True), dict(net=True),
+                     dict(visible=True), dict(writable="/code"), dict(access=os.O_RDWR),
+                     dict(writable="/code/strategy_lab/data.py"), dict(locale="other")):
+            with self.subTest(case=case), self.assertRaises(PermissionError):
+                probe(**case)

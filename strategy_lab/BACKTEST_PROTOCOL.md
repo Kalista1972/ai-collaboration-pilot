@@ -112,7 +112,7 @@ unapproved. Technical completion grants no market-data access or research.
 
 ## MSL-HIST-01 engineering boundary
 
-Historical launch is disabled unconditionally. Only generated fixtures
+Historical deployment remains closed. Only generated fixtures
 exercise the internal computation primitive. Anyone with arbitrary Python
 execution could invoke internals or replace code. Neither module privacy,
 a caller's record, an environment variable nor same-user directories
@@ -143,13 +143,13 @@ and D1 second open each cross K0 diagnostic 0/0 and hypothetical K1 10/5,
 K2 25/10 and K3 50/25 per-side fee/slippage bps. Report every cell without
 selection. NAV uses closing marks without liquidation.
 
-### MSL-RUNNER-03 synthetic commands
+### MSL-RUNNER-04 synthetic commands
 
 Run the offline suite from the repository root on POSIX with Python 3.11+.
 
     python3 -I -B -m unittest discover -s strategy_lab/tests -v
 
-The shipped commands accept only generated-v1. Preparation generates precisely
+The prepare and launch commands accept only generated-v1. Preparation generates precisely
 one window with simulated five-field source pins. Launch regenerates it and
 requires exact bytes for package, freeze and lineage. Never point these commands
 at real inputs. No collector, snapshot path, market request or private grant
@@ -160,7 +160,7 @@ aggregate against the RUNNER-02 calculation on the same generated prices.
 #### External custody and two steps
 
 1. An independent reviewer exports a clean read-only directory named
-   strategy_lab containing only the nine files below from the approved full
+   strategy_lab alone in its own empty parent, containing only the nine files below from the approved full
    Git commit. Verify every file against that commit out of band. Exclude
    caches, links, extra files and any writable or untrusted import roots.
    Separately verify the Python executable, standard library, loader and
@@ -192,7 +192,7 @@ aggregate against the RUNNER-02 calculation on the same generated prices.
    build. The sponsor chooses a globally unused 8–64 character lowercase
    ASCII letter/digit/hyphen ID and retains the approval externally. GRANT
    is a canonical object with the execution PINS fields at top level plus
-   scope (the stage), run_id, mode, freeze (SHA-256 of exact freeze file)
+   classification ("generated-v1"), scope (the stage), run_id, mode, freeze (SHA-256 of exact freeze file)
    and dev_receipt (null for DEV, retained DEV journal tip for VAL). Never
    have the worker issue this document. The test mode explicitly authorises
    in-process generated testing only. Use one pre-existing, durable,
@@ -213,7 +213,7 @@ aggregate against the RUNNER-02 calculation on the same generated prices.
 
 For preflight and the intended isolated invocation use the launch command
 above with --mode sandbox and a matching new sandbox grant and ID. This is
-still generated-only. Use a vetted minimal Linux image with /usr/bin/python3,
+the generated isolation acceptance test. Use a vetted minimal Linux image with /usr/bin/python3,
 merged /usr, /usr/lib and /usr/lib64 containing only trusted runtime files,
 Bubblewrap at /usr/bin/bwrap with --disable-userns support, working unprivileged
 user mappings and mount, network, PID, IPC and UTS namespaces. No privilege
@@ -226,9 +226,7 @@ output a host-owned descriptor limited to 8 MiB per process. A stage can
 succeed only with verified artifacts. Shared kernel, host and runtime trust
 remain. No syscall filter or proof of general isolation. A blocked probe
 consumes the ID. Stop and retain evidence until a supported environment is
-separately verified. Historical activation requires another reviewed change,
-including a private scope, independent custody and private stage-only handoff.
-There is no historical invocation in this version.
+separately verified. For future activation see below.
 
 Retain every attempt file and run directory, including refusals. Parse and
 bootstrap failures before a safe registry is established require an external
@@ -254,3 +252,65 @@ its authorised package, never the source, other stages, later prices or market
 queries. Agent separation is procedural for these retrospective explorations.
 Later data may be public or represented in training. Neither compliance nor
 runtime probes establish a blind holdout. No promotion or paper/live trading.
+
+#### Closed historical deployment contract (RUNNER-04)
+
+No deployment or grant is included. Before any private step require targeted
+independent review, successful real generated sandbox DEV and VAL on the
+accepted image and explicit deployment acceptance. Require an unprivileged
+operator and independent administrator on a trusted host. The bootstrap's
+absolute export path must resolve unchanged. Put pins, grants, registry,
+packages and working directory outside its parent. The worker starts at /
+with only PWD=/ and LC_CTYPE=C.UTF-8. Require that locale, read-only
+standard input, read-only code mounts including individual files, denied
+host canary, isolated networking and the runtime checks above. A namespace
+or probe failure is terminal. Use another already permitted capable host
+only under separate approval, never a stand-in or a weaker adapter.
+
+Activation needs no code change. The administrator alone provisions
+/etc/msl-hist-01, regular files with no symlinks, root ownership and no
+group/other writes through the whole path. Keep these records immutable
+for the invocation. Use a single durable /var/lib/msl-hist-01 registry
+under independent custody and a single operator. Keep the external register
+authoritative, issue one permit at a time, withdraw it on any attempt
+including early failures, and retain every grant, receipt, incident and log.
+The local exclusive run directory cannot enforce one use across restored
+or substituted registries. No signature, remote service or machine proof
+of consent is implied. Never give the research agent administrative access.
+
+All records below use canonical JSON and digest means SHA-256 over those
+exact bytes. The external lineage file is the independently verified five
+fields from the approved original snapshot and the two frozen manifests
+(source_snapshot_sha256, source_manifest_sha256, candidate_manifest_sha256,
+source_series_sha256 and series_sha256). The last two are three-instrument
+maps for original and common-window series. Never derive authority from
+the offered package. The acceptance file contains pins (complete PINS),
+origin (lineage digest), isolation "accepted-bwrap" and deployment "reviewed".
+Its issuance attests reviewed code and actual isolation evidence externally.
+The permit file contains action, stage, run_id, acceptance (acceptance file
+digest) and grant (digest of the independently issued approval file).
+No CLI argument selects this trust root.
+
+* After separate direct mechanical consent use the prepare command syntax
+  with action prepare-history, scope historical-v1 and additional --run-id,
+  --source, --original and --candidate for the ID, snapshot and two manifests.
+  Preparation approval contains action, stage, run_id, scope, acceptance
+  digest under acceptance and pins. Use a fresh ID. Recompute the full
+  projection privately and output only package, freeze and lineage for the
+  single approved stage. Independently validate the exact slice and freeze
+  before issuing any launch approval. Any agent transfer needs its own
+  direct approval. Do not prepare VAL before frozen DEV and VAL consent.
+* For separately approved DEV use launch-history with the launch arguments,
+  scope historical-v1, fixed registry, mode sandbox and a fresh ID. Use the
+  launch grant schema above with classification historical-v1. The freeze
+  binds the approved source lineage, exact prices, window and plan. Grant,
+  journal, each artifact and chained receipt bind mode and classification.
+* After frozen and replicated DEV, require a separate VAL decision and
+  new permit, grant and ID. Supply the DEV options above. For verification
+  only the custodian host retains dev-package, dev-freeze, dev-grant and
+  dev-receipt (exact ASCII receipt without newline) under the custody root
+  plus the original registry. Match the retained release and receipt,
+  reviewed files, revision, lineage, runtime evidence and complete DEV
+  chain. No DEV package reaches the VAL worker. Generated test closeouts
+  can precede only generated test VAL. Generated sandbox closeouts can
+  precede only generated sandbox VAL.
